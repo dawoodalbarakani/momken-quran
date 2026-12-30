@@ -35,18 +35,28 @@ Quran text and page artwork are sensitive content: every shipped data release mu
 - [Data and content policy](docs/DATA_AND_CONTENT.md)
 - [Implementation roadmap](docs/ROADMAP.md)
 - [Architecture decisions](docs/DECISIONS.md)
+- [Phase 1 issue](https://github.com/dawoodalbarakani/momken-quran/issues/1)
 
 ## Development
 
-Requires a Flutter SDK compatible with Dart 3.12+.
+Requires Flutter with Dart 3.12+.
+
+First-time platform setup (generates the native/web platform folders and web SQLite runtime assets):
+
+```bash
+bash tool/bootstrap_platforms.sh
+```
+
+Then:
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
+flutter build web --wasm
 ```
 
-The web SQLite adapter requires its generated WASM and worker assets. Run the package setup command documented in Architecture before building the web target.
+The web SQLite adapter is experimental upstream. Web persistence and worker behavior must pass the release gates documented in [Architecture](docs/ARCHITECTURE.md).
 
 ## Status
 
