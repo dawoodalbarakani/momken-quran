@@ -8,6 +8,8 @@ COPY . .
 RUN flutter create --project-name momken_quran --platforms=web --no-pub .
 RUN dart run sqflite_common_ffi_web:setup
 RUN flutter pub get
+# Restore the exact QVP 0.8.0 web engine assets before Flutter bundles plugin assets.
+RUN bash tool/prepare_qvp_web_engine.sh
 RUN flutter build web --release --wasm
 
 FROM nginx:alpine
@@ -24,7 +26,6 @@ server {
     }
 
     # Flutter's WebAssembly bootstrap imports the compiled app as an ES module.
-    # Module scripts require a JavaScript MIME type; browsers reject octet-stream.
     location ~* \.mjs$ {
         default_type application/javascript;
         expires 7d;
@@ -32,7 +33,7 @@ server {
         try_files $uri =404;
     }
 
-    # WebAssembly responses must use application/wasm for streaming compilation.
+    # WebAssembly responses must use application/wasm.
     location ~* \.wasm$ {
         default_type application/wasm;
         expires 7d;
