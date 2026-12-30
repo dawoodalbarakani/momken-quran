@@ -23,6 +23,23 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
+    # Flutter's WebAssembly bootstrap imports the compiled app as an ES module.
+    # Module scripts require a JavaScript MIME type; browsers reject octet-stream.
+    location ~* \.mjs$ {
+        default_type application/javascript;
+        expires 7d;
+        add_header Cache-Control "public";
+        try_files $uri =404;
+    }
+
+    # WebAssembly responses must use application/wasm for streaming compilation.
+    location ~* \.wasm$ {
+        default_type application/wasm;
+        expires 7d;
+        add_header Cache-Control "public";
+        try_files $uri =404;
+    }
+
     location ~* \.(js|css|png|jpg|jpeg|gif|svg|woff2?)$ {
         expires 7d;
         add_header Cache-Control "public";
@@ -30,4 +47,5 @@ server {
     }
 }
 EOF
+RUN nginx -t
 EXPOSE 80
