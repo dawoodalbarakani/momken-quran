@@ -1,11 +1,25 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/main.dart';
 
 void main() {
-  testWidgets('starts with the Arabic Mushaf reader identity', (tester) async {
+  testWidgets('uses an immersive full-screen RTL Mushaf reader', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
-    expect(find.text('مصحف ممكن'), findsOneWidget);
-    expect(find.text('مصحف المدينة · رواية حفص'), findsOneWidget);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'مصحف ممكن');
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Directionality &&
+            widget.textDirection == TextDirection.rtl,
+      ),
+      findsWidgets,
+    );
+
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(BottomAppBar), findsNothing);
+    expect(find.byType(BottomNavigationBar), findsNothing);
   });
 }
