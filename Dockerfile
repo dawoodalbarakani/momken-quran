@@ -1,12 +1,10 @@
-FROM ghcr.io/cirruslabs/flutter:stable AS build
+# Cirrus Labs stopped publishing updated Flutter images in May 2026.
+# kwop/flutter is the maintained successor and tracks current stable Flutter.
+FROM kwop/flutter:stable AS build
 WORKDIR /app
-
-# Keep the container SDK aligned with the current stable SDK used by CI.
-RUN flutter channel stable && flutter upgrade --force
 
 COPY . .
 
-# Generate web scaffolding without triggering dependency resolution too early.
 RUN flutter create --project-name momken_quran --platforms=web --no-pub .
 RUN dart run sqflite_common_ffi_web:setup
 RUN flutter pub get
