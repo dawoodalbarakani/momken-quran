@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -17,6 +21,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - name: Generate Flutter platform scaffolding
         run: flutter create --project-name momken_quran --platforms=android,ios,web,windows,macos,linux .
       - name: Prepare web SQLite runtime
