@@ -1,0 +1,24 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Generated platform files
+/ios/Flutter/.last_build_id
+/android/local.properties
+
+# Local Mushaf data packs and databases
+.momken_quran_data/
+*.sqlite
+*.sqlite3
+*.db
