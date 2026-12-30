@@ -46,6 +46,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   bool _initializing = true;
   bool _loadingPage = false;
   int _pageNumber = 1;
+  int _wordHighlight = 0;
 
   @override
   void initState() { super.initState(); unawaited(_initialize()); }
@@ -75,6 +76,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       final next = await _repository.loadPage(engine, target);
       if (!mounted) { next.dispose(); return; }
       final previous = _page;
+      _wordHighlight = 0;
       setState(() { _page = next; _pageNumber = target; _loadingPage = false; });
       if (previous != null) WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
       _view.fit();
@@ -136,8 +138,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                               paper: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF20231F) : const Color(0xFFFFFDF7),
                               defaultInk: Theme.of(context).brightness == Brightness.dark ? const Color(0xFFECE7DC) : const Color(0xFF24201B),
                               onWordTap: (word, hit) {
+                                if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
                                 setState(() => _selectedWord = word.text);
-                                page.highlight(T.word(word.index), const QvpHighlightStyle(mode: 'band', band: 0x33176B52, ms: 180, layer: QvpLayer.selection));
+                                _wordHighlight = page.highlight(T.word(word.index), const QvpHighlightStyle(mode: 'band', band: 0x33176B52, ms: 180, layer: QvpLayer.selection));
                               },
                               onDecorationTap: (decoration, hit) {
                                 if (decoration.ayah > 0) setState(() => _selectedWord = 'الآية ' + decoration.surah.toString() + ':' + decoration.ayah.toString());
