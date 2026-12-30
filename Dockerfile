@@ -1,7 +1,13 @@
 FROM ghcr.io/cirruslabs/flutter:stable AS build
 WORKDIR /app
+
+# Keep the container SDK aligned with the current stable SDK used by CI.
+RUN flutter channel stable && flutter upgrade --force
+
 COPY . .
-RUN flutter create --project-name momken_quran --platforms=web .
+
+# Generate web scaffolding without triggering dependency resolution too early.
+RUN flutter create --project-name momken_quran --platforms=web --no-pub .
 RUN dart run sqflite_common_ffi_web:setup
 RUN flutter pub get
 RUN flutter build web --release --wasm
