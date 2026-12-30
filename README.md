@@ -1,67 +1,55 @@
 # Momken Quran
 
-**مصحف ممكن** — an offline-first, Arabic-first Flutter reader for the Madinah Mushaf (Hafs 'an Asim), powered by qvp_flutter.
-
-> **Current scope:** Reader only. Tafsir, translations, audio, memorization, topic exploration, and Quranic research engines are explicitly out of scope for the first release.
+**مصحف ممكن** — an Arabic-first Flutter Mushaf reader for the Madinah Mushaf (Hafs 'an Asim), powered by qvp_flutter.
 
 ## Approved product decisions
+- Android, iOS, Web, Windows, macOS and Linux.
+- Hafs 'an Asim; KFGQPC Madinah Mushaf page layout.
+- qvp_flutter 0.8.0, pinned to the verified integration API.
+- Immutable QVP page-data release v0.9.0.
+- SQLite for local user state; offline-first durable data cache is a later phase.
+- Independent repository; Ponytail Full implementation.
 
-- Flutter application for Android, iOS, Web, Windows, macOS, and Linux.
-- Hafs 'an Asim narration; Madinah Mushaf (KFGQPC) page layout.
-- qvp_flutter 0.8.x as the vector page-rendering engine.
-- SQLite for local app state and indexes.
-- Offline-first reading after the Mushaf data pack has been downloaded and verified.
-- Independent repository; implementation follows Ponytail Full.
+## Current implementation
+- QVP Rust engine initialization (native FFI / WebAssembly).
+- Vector Mushaf page rendering through QvpPageView.
+- Verified loading of atlas, page data and word sidecars using SHA-256 from VERSION.json.
+- Page 1 bootstrap and previous/next page navigation.
+- Pinch zoom, pan, and word tap highlighting.
+- Arabic RTL, responsive page stage, light/dark themes, loading and retry states.
 
-## Reader capabilities (initial release)
+## Data integrity
+The engine package contains code, not the 604 page files. This app pins the separate data release and verifies each requested asset before decoding. The app checks the release version, page format, 604-page count, atlas count, decoded page number and availability of the Uthmani word form.
 
-- Printed-page-faithful vector Mushaf rendering.
-- Page, surah, juz, hizb, and rubʿ navigation where the QVP atlas provides the data.
-- Word hit-testing and selection supported by QVP.
-- Local bookmarks, last-read position, reading history, and reader preferences.
-- Text search after the text index and normalization behavior are verified.
-- Downloaded page data cached locally with version and checksum validation.
-- Arabic RTL interface, accessible controls, light/dark themes, responsive layouts.
+The v0.9.0 ornament bundle is deliberately not loaded with engine 0.8.0: upstream documents that ornament format as requiring engine 0.13.0+. Page files are independent of ornaments.
 
-## Important data boundary
+Current page assets are cached in memory only. Durable offline storage, full-pack download, atomic updates and recovery are planned for Phase 2. First use currently requires a network connection.
 
-The qvp_flutter package contains the engine, **not** the 604 Mushaf page data. The app must obtain a pinned, versioned QVP data release (pages, word sidecars, atlas, and any compatible ornaments), verify its manifest/checksums, and cache it locally. Do not silently substitute a different narration, page edition, or data version.
-
-Quran text and page artwork are sensitive content: every shipped data release must have recorded provenance, rights review, and verification against an authorised printed Mushaf. See [Data and content policy](docs/DATA_AND_CONTENT.md).
+Quran text and artwork require provenance and review. The app must not generate or silently alter displayed Quran text. See [Data and content policy](docs/DATA_AND_CONTENT.md).
 
 ## Engineering documents
-
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data and content policy](docs/DATA_AND_CONTENT.md)
 - [Implementation roadmap](docs/ROADMAP.md)
 - [Architecture decisions](docs/DECISIONS.md)
-- [Phase 1 issue](https://github.com/dawoodalbarakani/momken-quran/issues/1)
+- [QVP integration task](https://github.com/dawoodalbarakani/momken-quran/issues/1)
 
 ## Development
 
-Requires Flutter with Dart 3.12+.
-
-First-time platform setup (generates the native/web platform folders and web SQLite runtime assets):
+Requires Flutter 3.22+ and Dart 3.6+.
 
 ```bash
 bash tool/bootstrap_platforms.sh
-```
-
-Then:
-
-```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter build web --wasm
+flutter build web
 ```
 
-The web SQLite adapter is experimental upstream. Web persistence and worker behavior must pass the release gates documented in [Architecture](docs/ARCHITECTURE.md).
+The web SQLite adapter is experimental upstream. Its persistence and worker behavior must pass release gates before the web build is considered production-ready.
 
 ## Status
-
-The repository and initial Flutter shell are being established. The QVP page-data integration and cross-platform engine verification are the first implementation gates; this README does not claim the reader is already complete.
+The first real QVP reader integration is committed. CI and six-platform runtime verification remain in progress. The app is not yet a completed or store-ready Mushaf reader.
 
 ## License
-
-The application source license is **not yet selected**. Third-party engine, Mushaf data, artwork, fonts, and other assets retain their own licenses and notices. See [Data and content policy](docs/DATA_AND_CONTENT.md).
+The application source license is not yet selected. Third-party engine, Mushaf data, artwork, fonts and other assets retain their own licenses and notices.
