@@ -29,6 +29,8 @@ jobs:
         run: dart run sqflite_common_ffi_web:setup
       - name: Install dependencies
         run: flutter pub get
+      - name: Prepare pinned QVP web engine assets
+        run: bash tool/prepare_qvp_web_engine.sh
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
@@ -38,7 +40,6 @@ jobs:
 
   android-arm64:
     runs-on: ubuntu-latest
-    needs: analyze-and-test
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
