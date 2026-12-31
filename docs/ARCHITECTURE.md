@@ -40,7 +40,7 @@ Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Qu
 6. Load the pinned QTD scheme and apply styles only to pages with an attached letter layer.
 7. Cache verified bytes in memory for the running session.
 
-**Current limitation:** durable offline storage, full-pack download, atomic activation and rollback are not yet implemented. First use requires a network connection. Tajweed scheme bytes are format-validated by the engine; manifest digest verification for the separate scheme CDN is a follow-up hardening item.
+**Current limitation:** durable offline storage, full-pack download, atomic activation and rollback are not yet implemented. First use requires a network connection. The separate QTD scheme is checked against the edition-specific Tajweed manifest and its embedded edition id before loading.
 
 ## SQLite user-state schema
 - bookmarks: id, surah_number, ayah_number, page_number, label, created_at.
