@@ -56,7 +56,7 @@ flutter build web --wasm
 ```
 
 ## Status
-The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Durable offline storage, full-pack downloads, audio and tafsir remain separate work.
+The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage and local text search are implemented on this branch; web remains CDN-backed. Audio and tafsir remain separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
 
 ## Licensing
 Engine code, page data, KFGQPC artwork, tajweed schemes, fonts and the application each retain their own notices and terms. Review upstream notices before redistribution.
