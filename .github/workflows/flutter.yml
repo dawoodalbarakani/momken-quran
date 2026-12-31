@@ -25,7 +25,9 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Flutter platform scaffolding
-        run: flutter create --project-name momken_quran --platforms=android,ios,web,windows,macos,linux .
+        run: |
+          flutter create --project-name momken_quran --platforms=android,ios,web,windows,macos,linux .
+          python3 tool/configure_platform_permissions.py
       - name: Install dependencies
         run: flutter pub get
       - name: Verify pinned QVP web engine assets
@@ -49,7 +51,9 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Android platform scaffolding
-        run: flutter create --project-name momken_quran --platforms=android .
+        run: |
+          flutter create --project-name momken_quran --platforms=android .
+          python3 tool/configure_platform_permissions.py
       - name: Install dependencies
         run: flutter pub get
       - name: Prepare native offline Tajweed scheme
@@ -98,7 +102,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
       - name: Generate Linux platform scaffolding
-        run: flutter create --project-name momken_quran --platforms=linux .
+        run: |
+          flutter create --project-name momken_quran --platforms=linux .
+          python3 tool/configure_platform_permissions.py
       - name: Install dependencies
         run: flutter pub get
       - name: Prepare native offline Tajweed scheme
@@ -119,7 +125,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate Windows platform scaffolding
-        run: flutter create --project-name momken_quran --platforms=windows .
+        run: |
+          flutter create --project-name momken_quran --platforms=windows .
+          python tool/configure_platform_permissions.py
       - name: Install dependencies
         run: flutter pub get
       - name: Prepare native offline Tajweed scheme
