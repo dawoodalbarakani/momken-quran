@@ -10,7 +10,7 @@ void main() {
   });
 
   test('searches the bundled Quran text locally', () async {
-    final results = await searchQuranText('الرحمن');
+    final results = await searchQuranText('الحمد لله رب العالمين');
     expect(results, isNotEmpty);
     expect(results.first['page'], isA<int>());
     expect(results.first['text'], isA<String>());
