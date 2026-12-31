@@ -1,0 +1,195 @@
+import 'package:flutter/material.dart';
+import 'package:momken_quran/data/quran_text_provider.dart';
+
+const _surahNames = <String>[
+  'الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس',
+  'هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه',
+  'الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم',
+  'لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر',
+  'فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق',
+  'الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة',
+  'الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج',
+  'نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس',
+  'التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد',
+  'الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات',
+  'القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر',
+  'المسد','الإخلاص','الفلق','الناس'
+];
+
+class ReaderSettingsScreen extends StatelessWidget {
+  const ReaderSettingsScreen({super.key, required this.themeMode, required this.onThemeModeChanged});
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('الإعدادات')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('المظهر', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Card(child: Column(children: [
+            RadioListTile<ThemeMode>(value: ThemeMode.system, groupValue: themeMode, title: const Text('حسب إعدادات الجهاز'), secondary: const Icon(Icons.brightness_auto_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
+            RadioListTile<ThemeMode>(value: ThemeMode.light, groupValue: themeMode, title: const Text('الوضع الفاتح'), secondary: const Icon(Icons.light_mode_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
+            RadioListTile<ThemeMode>(value: ThemeMode.dark, groupValue: themeMode, title: const Text('الوضع الداكن'), secondary: const Icon(Icons.dark_mode_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
+          ])),
+          const SizedBox(height: 20),
+          Text('القراءة', style: Theme.of(context).textTheme.titleMedium),
+          const Card(child: ListTile(leading: Icon(Icons.menu_book_outlined), title: Text('مصحف حفص – المدينة المنورة'), subtitle: Text('رواية حفص عن عاصم • 604 صفحات'))),
+          const SizedBox(height: 12),
+          Text('معلومات التطبيق', style: Theme.of(context).textTheme.titleMedium),
+          const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('مصحف ممكن'), subtitle: Text('محرك العرض Quran.ws QVP'))),
+        ],
+      ),
+    ),
+  );
+}
+
+class ReaderSearchScreen extends StatefulWidget {
+  const ReaderSearchScreen({super.key});
+  @override
+  State<ReaderSearchScreen> createState() => _ReaderSearchScreenState();
+}
+
+class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
+  final _controller = TextEditingController();
+  List<Map<String, Object?>> _results = const [];
+  bool _searching = false;
+  String? _error;
+
+  Future<void> _search() async {
+    final query = _controller.text.trim();
+    if (query.isEmpty) return;
+    setState(() { _searching = true; _error = null; });
+    try {
+      final results = await searchQuranText(query);
+      if (!mounted) return;
+      setState(() { _results = results; _searching = false; });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _error = error.toString(); _searching = false; });
+    }
+  }
+
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('البحث في القرآن الكريم')),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: SearchBar(
+            controller: _controller,
+            hintText: 'ابحث في آيات القرآن',
+            leading: const Icon(Icons.search),
+            trailing: [IconButton(onPressed: _search, icon: const Icon(Icons.arrow_forward))],
+            onSubmitted: (_) => _search(),
+          ),
+        ),
+        if (_searching) const LinearProgressIndicator(),
+        if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text('تعذر إكمال البحث: $_error')),
+        if (!_searching && _results.isEmpty && _error == null)
+          const Expanded(child: Center(child: Text('اكتب كلمة أو عبارة للبحث في النص القرآني المحلي.'))),
+        if (_results.isNotEmpty)
+          Expanded(child: ListView.separated(
+            itemCount: _results.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final item = _results[index];
+              final page = item['page'] as int;
+              final ayah = item['ayah'] as String?;
+              return ListTile(
+                title: Text(item['text'] as String, textAlign: TextAlign.right),
+                subtitle: Text('الآية ${ayah ?? 'غير محددة'} • الصفحة $page'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.pop(context, page),
+              );
+            },
+          )),
+      ]),
+    ),
+  );
+}
+
+class ReaderTodaySheet extends StatelessWidget {
+  const ReaderTodaySheet({super.key, required this.currentPage, required this.onContinue});
+  final int currentPage;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final date = '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('ورد اليوم', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 6),
+          Text(date, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 18),
+          Card(child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.menu_book_outlined)),
+            title: const Text('متابعة القراءة'),
+            subtitle: Text('آخر صفحة مفتوحة: $currentPage من 604'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: onContinue,
+          )),
+          const SizedBox(height: 8),
+          const Text('يمكنك متابعة وردك من موضع القراءة الحالي. لا تُعرض إحصاءات أو أهداف غير مسجلة.'),
+        ]),
+      )),
+    );
+  }
+}
+
+class ReaderNavigationPanel extends StatelessWidget {
+  const ReaderNavigationPanel({super.key, required this.currentPage, required this.onSelectPage});
+  final int currentPage;
+  final ValueChanged<int> onSelectPage;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: SafeArea(child: Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SizedBox(
+        width: MediaQuery.sizeOf(context).width * .88,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
+            child: Row(children: [
+              Icon(Icons.menu_book, color: Theme.of(context).colorScheme.primary, size: 30),
+              const SizedBox(width: 12),
+              Text('الفهرس', style: Theme.of(context).textTheme.headlineSmall),
+            ]),
+          ),
+          Expanded(child: ListView.builder(
+            itemCount: _surahNames.length,
+            itemBuilder: (context, index) {
+              final number = index + 1;
+              return ListTile(
+                leading: CircleAvatar(child: Text('$number')),
+                title: Text(_surahNames[index]),
+                subtitle: Text('السورة $number'),
+                onTap: () async {
+                  final page = await quranSurahFirstPage(number);
+                  if (!context.mounted) return;
+                  if (page != null) { Navigator.pop(context); onSelectPage(page); }
+                },
+              );
+            },
+          )),
+        ]),
+      ),
+    )),
+  );
+}
