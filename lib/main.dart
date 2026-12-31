@@ -400,6 +400,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 child: IgnorePointer(
                   ignoring: !_controlsVisible,
                   child: AnimatedOpacity(
+                    key: const ValueKey('reader-top-controls'),
                     opacity: _controlsVisible ? 1 : 0,
                     duration: const Duration(milliseconds: 180),
                     child: Material(
@@ -427,6 +428,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 child: IgnorePointer(
                   ignoring: !_controlsVisible,
                   child: AnimatedOpacity(
+                    key: const ValueKey('reader-bottom-controls'),
                     opacity: _controlsVisible ? 1 : 0,
                     duration: const Duration(milliseconds: 180),
                     child: Material(
