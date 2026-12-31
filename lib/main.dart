@@ -279,7 +279,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                   ],
                                 ),
                 ),
-              ),
               _ReaderControls(
                 ink: ink,
                 paper: paper,
