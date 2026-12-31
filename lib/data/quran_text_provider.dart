@@ -6,3 +6,6 @@ Future<String?> quranAyahText(int surah, int ayah) =>
 
 Future<List<Map<String, Object?>>> searchQuranText(String query) =>
     implementation.searchQuranText(query);
+
+Future<int?> quranSurahFirstPage(int surah) =>
+    implementation.quranSurahFirstPage(surah);
