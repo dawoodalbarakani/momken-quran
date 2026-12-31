@@ -52,6 +52,11 @@ void main() {
     expect(find.byKey(const ValueKey('reader-bottom-controls')), findsOneWidget);
   });
 
+  testWidgets('reader canvas is not inset by SafeArea', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+    expect(find.byType(SafeArea), findsNothing);
+  });
+
   testWidgets('settings allows the reader theme to be changed', (tester) async {
     var selected = ThemeMode.system;
     await tester.pumpWidget(MaterialApp(
