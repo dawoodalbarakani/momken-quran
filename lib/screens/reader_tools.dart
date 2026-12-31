@@ -156,6 +156,17 @@ class ReaderNavigationPanel extends StatelessWidget {
   final int currentPage;
   final ValueChanged<int> onSelectPage;
 
+  static const _juzStartPages = <int>[
+    1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
+    201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+    402, 422, 442, 462, 482, 502, 522, 542, 562, 582,
+  ];
+
+  void _select(BuildContext context, int page) {
+    Navigator.pop(context);
+    onSelectPage(page);
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
@@ -163,33 +174,65 @@ class ReaderNavigationPanel extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       child: SizedBox(
         width: MediaQuery.sizeOf(context).width * .88,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
-            child: Row(children: [
-              Icon(Icons.menu_book, color: Theme.of(context).colorScheme.primary, size: 30),
-              const SizedBox(width: 12),
-              Text('الفهرس', style: Theme.of(context).textTheme.headlineSmall),
-            ]),
-          ),
-          Expanded(child: ListView.builder(
-            itemCount: _surahNames.length,
-            itemBuilder: (context, index) {
-              final number = index + 1;
-              return ListTile(
-                leading: CircleAvatar(child: Text('$number')),
-                title: Text(_surahNames[index]),
-                subtitle: Text('السورة $number'),
-                onTap: () async {
-                  final page = await quranSurahFirstPage(number);
-                  if (!context.mounted) return;
-                  if (page != null) { Navigator.pop(context); onSelectPage(page); }
+        child: DefaultTabController(
+          length: 2,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 10),
+              child: Row(children: [
+                Icon(Icons.menu_book, color: Theme.of(context).colorScheme.primary, size: 30),
+                const SizedBox(width: 12),
+                Text('الفهرس', style: Theme.of(context).textTheme.headlineSmall),
+              ]),
+            ),
+            TabBar(
+              labelColor: Theme.of(context).colorScheme.primary,
+              tabs: const [Tab(text: 'السور'), Tab(text: 'الأجزاء')],
+            ),
+            Expanded(child: TabBarView(children: [
+              ListView.builder(
+                itemCount: _surahNames.length,
+                itemBuilder: (context, index) {
+                  final number = index + 1;
+                  return ListTile(
+                    leading: CircleAvatar(child: Text('$number')),
+                    title: Text(_surahNames[index]),
+                    subtitle: Text('السورة $number'),
+                    onTap: () async {
+                      final page = await quranSurahFirstPage(number);
+                      if (!context.mounted) return;
+                      if (page != null) _select(context, page);
+                    },
+                  );
                 },
-              );
-            },
-          )),
-        ]),
+              ),
+              ListView.builder(
+                itemCount: _juzStartPages.length,
+                itemBuilder: (context, index) {
+                  final page = _juzStartPages[index];
+                  final selected = currentPage == page;
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: selected ? Theme.of(context).colorScheme.primary : null,
+                      foregroundColor: selected ? Colors.white : null,
+                      child: Text('${index + 1}'),
+                    ),
+                    title: Text('الجزء ${_arabicNumber(index + 1)}'),
+                    subtitle: Text('يبدأ من الصفحة $page'),
+                    trailing: selected ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary) : null,
+                    onTap: () => _select(context, page),
+                  );
+                },
+              ),
+            ])),
+          ]),
+        ),
       ),
     )),
   );
+}
+
+String _arabicNumber(int value) {
+  const digits = '٠١٢٣٤٥٦٧٨٩';
+  return value.toString().split('').map((digit) => digits[int.parse(digit)]).join();
 }
