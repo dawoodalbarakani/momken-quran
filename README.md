@@ -16,7 +16,7 @@
 - Verified manifest, atlas and page downloads (SHA-256 and byte length); QVL letter layers are verified and attached when published for the pinned edition.
 - Exact word hit testing, word and ayah identification, word/ayah highlighting.
 - Long-press range selection and selection text with citation.
-- Optional QVL letter layers and Dar al-Maʿrifa tajweed coloring.
+- Optional QVL letter layers, exact letter taps and Dar al-Maʿrifa tajweed coloring, with QTD manifest SHA-256 verification.
 - Arabic RTL, responsive page stage, light/dark themes, loading and retry states.
 
 ## Engine and data compatibility
