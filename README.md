@@ -13,7 +13,7 @@
 ## Current implementation
 - Quran.ws QVP 1.0.1 native FFI / WebAssembly engine.
 - Vector Mushaf page rendering and RTL navigation across 604 pages.
-- Verified manifest, atlas, page and letter-layer downloads (SHA-256 and byte length).
+- Verified manifest, atlas and page downloads (SHA-256 and byte length); QVL letter layers are verified and attached when published for the pinned edition.
 - Exact word hit testing, word and ayah identification, word/ayah highlighting.
 - Long-press range selection and selection text with citation.
 - Optional QVL letter layers and Dar al-Maʿrifa tajweed coloring.
