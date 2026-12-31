@@ -61,8 +61,7 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
       home: MushafReaderScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
-      ),
-    );
+      );
   }
 }
 
@@ -192,7 +191,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   void initState() {
     super.initState();
     unawaited(SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
+      kIsWeb ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
     ));
     unawaited(_initialize());
   }
@@ -338,8 +337,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: paper,
-        body: SafeArea(
-          child: Listener(
+        body: Listener(
             onPointerUp: (_) => _revealControls(),
             child: Stack(
             fit: StackFit.expand,
@@ -370,6 +368,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                       padTop: 0,
                       padBottom: 0,
                       padSide: 0,
+                      fillHeight: true,
                     ),
                     paper: paper,
                     defaultInk: isDark
@@ -450,7 +449,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
             ],
           ),
           ),
-        ),
       ),
     );
   }
@@ -893,9 +891,7 @@ class _ReaderBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final selectedColor = Theme.of(context).colorScheme.primary;
     final inactiveColor = Theme.of(context).colorScheme.onSurfaceVariant;
-    return SafeArea(
-      top: false,
-      child: SizedBox(
+    return SizedBox(
         height: 66,
         child: Row(
           children: [
