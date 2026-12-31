@@ -116,10 +116,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     });
   }
 
-  void _hideControls() {
-    _controlsTimer?.cancel();
-    if (mounted && _controlsVisible) setState(() => _controlsVisible = false);
-  }
 
   Future<void> _openSettings() async {
     _revealControls();
@@ -668,72 +664,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
-  Future<void> _showSearch() async {
-    final controller = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('البحث في القرآن الكريم'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'اكتب كلمة للبحث'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-          FilledButton(
-            onPressed: () async {
-              final query = controller.text.trim();
-              Navigator.pop(context);
-              if (query.isEmpty) return;
-              try {
-                final results = await searchQuranText(query);
-                if (!context.mounted) return;
-                if (results.isEmpty) {
-                  _showMessage('لم يتم العثور على نتائج');
-                  return;
-                }
-                await showDialog<void>(
-                  context: context,
-                  builder: (context) => Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: AlertDialog(
-                      title: Text('نتائج البحث (${results.length})'),
-                      content: SizedBox(
-                        width: 520,
-                        height: 420,
-                        child: ListView.separated(
-                          itemCount: results.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final item = results[index];
-                            final pageNumber = item['page'] as int;
-                            final ayahKey = item['ayah'] as String?;
-                            return ListTile(
-                              title: Text(item['text'] as String),
-                              subtitle: Text('الآية ${ayahKey ?? 'غير مرقمة'} • الصفحة $pageNumber'),
-                              onTap: () {
-                                Navigator.pop(context);
-                                unawaited(_loadPage(pageNumber));
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              } catch (error) {
-                if (mounted) _showMessage('تعذر البحث في النص المحلي: $error');
-              }
-            },
-            child: const Text('بحث'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-  }
+
 }
 
 class _LoadingState extends StatelessWidget {
