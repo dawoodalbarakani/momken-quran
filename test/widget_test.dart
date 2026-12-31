@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/main.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
+import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
   testWidgets('reader chrome is hidden until a tap and auto-hides after inactivity', (tester) async {
@@ -19,6 +20,28 @@ void main() {
     await tester.tapAt(const Offset(180, 350));
     await tester.pump(const Duration(milliseconds: 200));
 
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      1,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      1,
+    );
+
+    await tester.tapAt(const Offset(180, 350));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+
+    await tester.tapAt(const Offset(180, 350));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(
       tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
       1,
@@ -79,6 +102,34 @@ void main() {
     expect(selectedAction, 0);
     await tester.tap(find.text('الختمة'));
     expect(selectedAction, 3);
+  });
+
+
+  testWidgets('page header shows the current surah and juz', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: ReaderPageHeader(surahName: 'الفاتحة', juzNumber: 1),
+      ),
+    ));
+    expect(find.text('سورة الفاتحة'), findsOneWidget);
+    expect(find.text('الجزء ١'), findsOneWidget);
+  });
+
+  testWidgets('page footer shows page number and divisions starting on page', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderPageFooter(
+          pageNumber: 1,
+          divisions: const [
+            QvpDivision(division: 'juz', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
+            QvpDivision(division: 'rubuAlHizb', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
+          ],
+        ),
+      ),
+    ));
+    expect(find.text('الصفحة ١'), findsOneWidget);
+    expect(find.text('الجزء ١'), findsOneWidget);
+    expect(find.text('ربع الحزب ١'), findsOneWidget);
   });
 
   testWidgets('settings allows the reader theme to be changed', (tester) async {
