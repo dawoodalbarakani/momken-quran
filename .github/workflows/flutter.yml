@@ -76,6 +76,23 @@ jobs:
             --split-per-abi \
             --obfuscate \
             --split-debug-info=build/symbols/android-arm64
+      - name: Build debug APK with the same signing key
+        run: flutter build apk --debug --target-platform=android-arm64 --split-per-abi
+      - name: Verify Debug and Release signing certificates match
+        shell: bash
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          RELEASE_APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          DEBUG_APK="build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk"
+          RELEASE_CERT="$("$APKSIGNER" verify --print-certs "$RELEASE_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          DEBUG_CERT="$("$APKSIGNER" verify --print-certs "$DEBUG_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          test -n "$RELEASE_CERT" && test -n "$DEBUG_CERT"
+          if [ "$RELEASE_CERT" != "$DEBUG_CERT" ]; then
+            echo "::error::Debug and Release APK signing certificates differ."
+            exit 1
+          fi
+          echo "Debug and Release use the same signing certificate: $RELEASE_CERT"
       - name: Report APK size
         run: |
           APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
