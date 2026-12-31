@@ -215,11 +215,10 @@ class QvpDataRepository {
     final manifestResponse = await _client.get(
       Uri.parse('https://cdn.quran.ws/tajweed/$tajweedVersion/manifest.json'),
     );
-    if (manifestResponse.statusCode != 200) {
+    final manifestStatus = manifestResponse.statusCode;
+    if (manifestStatus != 200) {
       throw StateError(
-        'Could not load Tajweed manifest (HTTP ' +
-            manifestResponse.statusCode.toString() +
-            ').',
+        'Could not load Tajweed manifest (HTTP $manifestStatus).',
       );
     }
     final decoded = jsonDecode(utf8.decode(manifestResponse.bodyBytes));
@@ -260,11 +259,10 @@ class QvpDataRepository {
     }
 
     final response = await _client.get(Uri.parse(tajweedUrl));
-    if (response.statusCode != 200) {
+    final responseStatus = response.statusCode;
+    if (responseStatus != 200) {
       throw StateError(
-        'Could not download Tajweed scheme (HTTP ' +
-            response.statusCode.toString() +
-            ').',
+        'Could not download Tajweed scheme (HTTP $responseStatus).',
       );
     }
     final bytes = Uint8List.fromList(response.bodyBytes);
