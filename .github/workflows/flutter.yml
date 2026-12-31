@@ -105,3 +105,24 @@ jobs:
         run: python3 tool/prepare_qvp_tajweed_asset.py
       - name: Build Linux desktop release
         run: flutter build linux --release
+
+  windows-desktop:
+    runs-on: windows-latest
+    needs: analyze-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate Windows platform scaffolding
+        run: flutter create --project-name momken_quran --platforms=windows .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Prepare native offline Tajweed scheme
+        run: python tool/prepare_qvp_tajweed_asset.py
+      - name: Build Windows desktop release
+        run: flutter build windows --release
