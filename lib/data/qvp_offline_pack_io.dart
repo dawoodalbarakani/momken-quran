@@ -41,9 +41,20 @@ class QvpOfflinePack {
     final active = Directory(
       '${parent.path}${Platform.pathSeparator}$mushaf',
     );
-    if (await _isComplete(active)) return active.path;
+    final backup = Directory('${active.path}.previous');
 
     await parent.create(recursive: true);
+    await _removeStaleStaging(parent);
+    if (await _isComplete(active)) {
+      if (await backup.exists()) await backup.delete(recursive: true);
+      return active.path;
+    }
+    if (await _isComplete(backup)) {
+      if (await active.exists()) await active.delete(recursive: true);
+      await backup.rename(active.path);
+      return active.path;
+    }
+
     final staging = Directory(
       '${parent.path}${Platform.pathSeparator}.staging-${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -67,7 +78,6 @@ class QvpOfflinePack {
       );
       await _verifyExtractedPack(extracted);
 
-      final backup = Directory('${active.path}.previous');
       if (await backup.exists()) await backup.delete(recursive: true);
       if (await active.exists()) await active.rename(backup.path);
       try {
@@ -192,6 +202,15 @@ class QvpOfflinePack {
     final atlas = File('${root.path}${Platform.pathSeparator}atlas.qva');
     if (!await atlas.exists()) {
       throw const FormatException('Quran.ws archive is missing atlas.qva.');
+    }
+  }
+
+  static Future<void> _removeStaleStaging(Directory parent) async {
+    await for (final entity in parent.list(followLinks: false)) {
+      final name = entity.path.split(Platform.pathSeparator).last;
+      if (entity is Directory && name.startsWith('.staging-')) {
+        await entity.delete(recursive: true);
+      }
     }
   }
 
