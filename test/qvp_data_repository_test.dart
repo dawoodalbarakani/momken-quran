@@ -36,6 +36,8 @@ void main() {
     expect(manifest.mushaf, 'hafs-kfgqpc-1441');
     expect(manifest.formatVersion, 2);
     expect(manifest.pages, 604);
+    expect(manifest.hasAsset('001.qvp'), isTrue);
+    expect(manifest.hasAsset('001.qvl'), isFalse);
     expect(() => manifest.verifyAsset('001.qvp', sampleBytes), returnsNormally);
   });
 
