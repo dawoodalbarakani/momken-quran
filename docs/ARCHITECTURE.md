@@ -54,7 +54,14 @@ The app requests only permissions needed for its first-run data download:
 - CI restores one persistent Android debug keystore from the GitHub Actions repository secret `ANDROID_DEBUG_KEYSTORE_BASE64` to `$HOME/.android/debug.keystore` before building.
 - Flutter's generated Android Gradle configuration uses the debug signing configuration for both Debug and Release unless a dedicated release signing configuration is added. Keeping this keystore stable therefore keeps both build types on the same signing certificate.
 - The keystore must be generated once and retained securely. Never commit it or publish it as an artifact. The CI job intentionally fails instead of emitting an APK signed with a disposable runner key when the secret is missing.
-- Create the keystore with alias `androiddebugkey`, store/key password `android`, then store its Base64 content as the repository Actions secret. Do not rotate or replace it after distributing installable APKs.
+- Create the persistent keystore once (keep the generated file private):
+```bash
+keytool -genkeypair -v -keystore debug.keystore -storepass android \
+  -alias androiddebugkey -keypass android \
+  -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+base64 -w 0 debug.keystore
+```
+Copy the Base64 output into the repository's Settings → Secrets and variables → Actions as `ANDROID_DEBUG_KEYSTORE_BASE64`. Do not commit the keystore, print the secret in CI logs, or rotate/replace it after distributing installable APKs.
 - **Upgrade compatibility:** Android only permits in-place APK updates when the signing certificate and application ID match. Previously distributed CI APKs signed with an ephemeral runner key cannot be upgraded with the new persistent key; those installations require a one-time uninstall/reinstall unless the original signing keystore is recovered.
 
 ## Data lifecycle
