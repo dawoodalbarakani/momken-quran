@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/main.dart';
+import 'package:momken_quran/screens/reader_tools.dart';
 
 void main() {
   testWidgets('reader chrome is hidden until a tap and auto-hides after inactivity', (tester) async {
@@ -53,3 +52,46 @@ void main() {
     expect(find.byKey(const ValueKey('reader-bottom-controls')), findsOneWidget);
   });
 }
+
+  testWidgets('settings allows the reader theme to be changed', (tester) async {
+    var selected = ThemeMode.system;
+    await tester.pumpWidget(MaterialApp(
+      home: ReaderSettingsScreen(
+        themeMode: selected,
+        onThemeModeChanged: (mode) => selected = mode,
+      ),
+    ));
+
+    await tester.tap(find.text('الوضع الداكن'));
+    expect(selected, ThemeMode.dark);
+  });
+
+  testWidgets('search screen opens as a dedicated page', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ReaderSearchScreen()));
+    expect(find.text('البحث في القرآن الكريم'), findsOneWidget);
+    expect(find.byType(SearchBar), findsOneWidget);
+  });
+
+  testWidgets('today sheet shows the current reading position', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) => ElevatedButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            builder: (_) => const ReaderTodaySheet(
+              currentPage: 25,
+              onContinue: _noop,
+            ),
+          ),
+          child: const Text('open'),
+        )),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('ورد اليوم'), findsOneWidget);
+    expect(find.text('آخر صفحة مفتوحة: 25 من 604'), findsOneWidget);
+  });
+}
+
+void _noop() {}
