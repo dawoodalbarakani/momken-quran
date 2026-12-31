@@ -44,7 +44,10 @@ class QvpOfflinePack {
     if (await _isComplete(active)) return active.path;
 
     await parent.create(recursive: true);
-    final staging = await Directory.systemTemp.createTemp('momken-qvp-');
+    final staging = Directory(
+      '${parent.path}${Platform.pathSeparator}.staging-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    await staging.create(recursive: true);
     final archiveFile = File(
       '${staging.path}${Platform.pathSeparator}$archiveName',
     );
@@ -101,16 +104,19 @@ class QvpOfflinePack {
           'Could not download Quran.ws page archive (HTTP ${response.statusCode}).',
         );
       }
-      final total = response.contentLength > 0
-          ? response.contentLength
-          : archiveBytes;
+      final responseLength = response.contentLength ?? 0;
+      final total = responseLength > 0 ? responseLength : archiveBytes;
       final output = destination.openWrite();
       var received = 0;
+      var lastReported = 0;
       try {
         await for (final chunk in response.stream) {
           received += chunk.length;
           output.add(chunk);
-          onProgress?.call(received, total);
+          if (received - lastReported >= 512 * 1024) {
+            lastReported = received;
+            onProgress?.call(received, total);
+          }
         }
         await output.flush();
       } finally {
