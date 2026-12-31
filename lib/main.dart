@@ -106,14 +106,46 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Offset? _lastPageTap;
   bool _controlsVisible = false;
   Timer? _controlsTimer;
+  Offset? _pointerDownPosition;
+  String _surahName = 'الفاتحة';
+  int _juzNumber = 1;
+  List<QvpDivision> _divisions = const [];
 
-  void _revealControls() {
-    if (!mounted) return;
-    if (!_controlsVisible) setState(() => _controlsVisible = true);
+  void _scheduleControlsHide() {
     _controlsTimer?.cancel();
     _controlsTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _controlsVisible = false);
     });
+  }
+
+  void _revealControls() {
+    if (!mounted) return;
+    if (!_controlsVisible) setState(() => _controlsVisible = true);
+    _scheduleControlsHide();
+  }
+
+  void _toggleControls() {
+    if (!mounted) return;
+    _controlsTimer?.cancel();
+    setState(() => _controlsVisible = !_controlsVisible);
+    if (_controlsVisible) _scheduleControlsHide();
+  }
+
+  ({String surahName, int juzNumber, List<QvpDivision> divisions})
+      _metadataFor(QvpPage page, QvpAtlas atlas) {
+    if (page.words.isEmpty) {
+      return (
+        surahName: _surahName,
+        juzNumber: _juzNumber,
+        divisions: page.divisions(),
+      );
+    }
+    final firstWord = page.words.first;
+    return (
+      surahName: atlas.surah(firstWord.surah)?.arabic ?? _surahName,
+      juzNumber: atlas.juzOf(firstWord.surah, firstWord.ayah) ?? 1,
+      divisions: page.divisions(),
+    );
   }
 
 
@@ -226,6 +258,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (_tajweedEnabled && page.hasLetters() && tajweed != null) {
         _tajweedHandle = page.styleTajweed(tajweed);
       }
+      final metadata = _metadataFor(page, atlas);
       if (!mounted) {
         page.dispose();
         tajweed?.dispose();
@@ -237,6 +270,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _engine = engine;
         _atlas = atlas;
         _tajweed = tajweed;
+        _surahName = metadata.surahName;
+        _juzNumber = metadata.juzNumber;
+        _divisions = metadata.divisions;
         _page = page;
         _initializing = false;
       });
@@ -274,6 +310,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       } catch (error) {
         debugPrint('Letter layer unavailable for page $target: $error');
       }
+      final metadata = _metadataFor(next, _atlas!);
       final scheme = _tajweed;
       if (_tajweedEnabled && scheme != null && next.hasLetters()) {
         _tajweedHandle = next.styleTajweed(scheme);
@@ -287,6 +324,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       setState(() {
         _page = next;
         _pageNumber = target;
+        _surahName = metadata.surahName;
+        _juzNumber = metadata.juzNumber;
+        _divisions = metadata.divisions;
         _loadingPage = false;
       });
 
@@ -345,9 +385,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: paper,
-        body: Listener(
-            onPointerUp: (_) => _revealControls(),
-            child: Stack(
+        body: Stack(
             fit: StackFit.expand,
             children: [
               if (_initializing)
@@ -358,9 +396,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 _LoadingState(progress: _downloadProgress)
               else
                 Listener(
+                  onPointerDown: (event) => _pointerDownPosition = event.position,
                   onPointerUp: (event) {
+                    final down = _pointerDownPosition;
+                    _pointerDownPosition = null;
                     _lastPageTap = event.localPosition;
-                    _revealControls();
+                    if (down != null && (event.position - down).distance < 12) {
+                      _toggleControls();
+                    }
                   },
                   child: QvpPageView(
                     page: page,
@@ -372,11 +415,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     },
                     onWordTap: (word, hit) => _handleWordTap(word),
                     controller: _view,
-                    layout: const QvpViewLayout(
-                      padTop: 0,
-                      padBottom: 0,
+                    layout: QvpViewLayout(
+                      padTop: _controlsVisible ? 106 : 0,
+                      padBottom: _controlsVisible ? 184 : 0,
                       padSide: 0,
-                      fillHeight: true,
+                      gridLines: page.nLines,
+                      fillHeight: false,
                     ),
                     paper: paper,
                     defaultInk: isDark
@@ -409,7 +453,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     child: Material(
                       color: paper.withValues(alpha: isDark ? .96 : .94),
                       elevation: 2,
-                      child: _ReaderToolbar(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ReaderPageHeader(
+                            surahName: _surahName,
+                            juzNumber: _juzNumber,
+                          ),
+                          _ReaderToolbar(
                         ink: ink,
                         onSettings: _openSettings,
                         onCalendar: _openToday,
@@ -419,6 +470,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         tajweedEnabled: _tajweedEnabled,
                         onCopySelection: _copySelection,
                         hasSelection: _selectedWords.isNotEmpty,
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -444,8 +497,19 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                             ink: ink,
                             paper: paper,
                             pageNumber: _pageNumber,
-                            onPageChanged: (value) => unawaited(_loadPage(value.round())),
-                            onPlay: () => _showMessage('تشغيل التلاوة الصوتية قيد الإعداد'),
+                            onPageChanged: (value) {
+                              _revealControls();
+                              unawaited(_loadPage(value.round()));
+                            },
+                            onPlay: () {
+                              _revealControls();
+                              _showMessage('تشغيل التلاوة الصوتية قيد الإعداد');
+                            },
+                          ),
+                          const SizedBox(height: 2),
+                          ReaderPageFooter(
+                            pageNumber: _pageNumber,
+                            divisions: _divisions,
                           ),
                         ],
                       ),
@@ -455,12 +519,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               ),
             ],
           ),
-          ),
       ),
     );
   }
 
   void _toggleTajweed() {
+    _revealControls();
     final page = _page;
     final scheme = _tajweed;
     if (page == null || scheme == null || !page.hasLetters()) {
@@ -654,6 +718,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   }
 
   Future<void> _copySelection() async {
+    _revealControls();
     final text = _page?.selectionText(citation: true) ?? '';
     if (text.isEmpty) {
       _showMessage('حدد الكلمات أولاً بالضغط المطوّل');
