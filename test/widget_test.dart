@@ -57,6 +57,30 @@ void main() {
     expect(find.byType(SafeArea), findsNothing);
   });
 
+  testWidgets('reader navigation actions live in the side panel', (tester) async {
+    var selectedAction = -1;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderNavigationPanel(
+          currentPage: 1,
+          onSelectPage: _noopPage,
+          onAction: (index) => selectedAction = index,
+        ),
+      ),
+    ));
+
+    expect(find.text('الملاحظات'), findsOneWidget);
+    expect(find.text('مميزة بنجمة'), findsOneWidget);
+    expect(find.text('الفواصل'), findsOneWidget);
+    expect(find.text('الختمة'), findsOneWidget);
+    expect(find.text('السور'), findsWidgets);
+
+    await tester.tap(find.text('الملاحظات'));
+    expect(selectedAction, 0);
+    await tester.tap(find.text('الختمة'));
+    expect(selectedAction, 3);
+  });
+
   testWidgets('settings allows the reader theme to be changed', (tester) async {
     var selected = ThemeMode.system;
     await tester.pumpWidget(MaterialApp(
@@ -99,3 +123,5 @@ void main() {
 }
 
 void _noop() {}
+
+void _noopPage(int _) {}
