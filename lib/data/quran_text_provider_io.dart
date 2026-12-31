@@ -28,3 +28,8 @@ Future<List<Map<String, Object?>>> searchQuranText(String query) async {
         'page': span.page.number,
       }).toList(growable: false);
 }
+
+Future<int?> quranSurahFirstPage(int surah) async {
+  final mushaf = await _load();
+  return mushaf.ayah(surah, 1).page.number;
+}
