@@ -28,8 +28,6 @@ jobs:
         run: flutter create --project-name momken_quran --platforms=android,ios,web,windows,macos,linux .
       - name: Install dependencies
         run: flutter pub get
-      - name: Prepare web SQLite runtime
-        run: dart run sqflite_common_ffi_web:setup
       - name: Verify pinned QVP web engine assets
         run: bash tool/prepare_qvp_web_engine.sh
       - name: Analyze
