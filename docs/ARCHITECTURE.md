@@ -36,7 +36,7 @@ Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Qu
 2. Validate edition id, release version, page format and page count.
 3. Fetch atlas and requested page; verify exact byte count and SHA-256.
 4. Decode the page and verify the requested page number.
-5. Fetch and verify the matching QVL layer; attach it before showing letter/tajweed features.
+5. If the edition manifest lists the matching QVL layer, fetch, verify and attach it before showing letter/tajweed features; otherwise keep page rendering available and disable letter-dependent features.
 6. Load the pinned QTD scheme and apply styles only to pages with an attached letter layer.
 7. Cache verified bytes in memory for the running session.
 
