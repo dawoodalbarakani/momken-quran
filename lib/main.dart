@@ -388,51 +388,57 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         body: Stack(
             fit: StackFit.expand,
             children: [
-              if (_initializing)
-                _LoadingState(progress: _downloadProgress)
-              else if (_error != null)
-                _ErrorState(error: _error!, onRetry: _retry)
-              else if (page == null)
-                _LoadingState(progress: _downloadProgress)
-              else
-                Listener(
-                  onPointerDown: (event) => _pointerDownPosition = event.position,
-                  onPointerUp: (event) {
-                    final down = _pointerDownPosition;
-                    _pointerDownPosition = null;
-                    _lastPageTap = event.localPosition;
-                    if (down != null && (event.position - down).distance < 12) {
-                      _toggleControls();
-                    }
-                  },
-                  child: QvpPageView(
-                    page: page,
-                    labelLanguage: QvpLanguage.arabic,
-                    onSwipe: (pages) => unawaited(_loadPage(_pageNumber + pages)),
-                    onSelectionChanged: (words) {
-                      if (!mounted) return;
-                      setState(() => _selectedWords = words);
-                    },
-                    onWordTap: (word, hit) => _handleWordTap(word),
-                    controller: _view,
-                    layout: QvpViewLayout(
-                      padTop: _controlsVisible ? 106 : 0,
-                      padBottom: _controlsVisible ? 184 : 0,
-                      padSide: 0,
-                      gridLines: page.nLines,
-                      fillHeight: false,
-                    ),
-                    paper: paper,
-                    defaultInk: isDark
-                        ? const Color(0xFFECE7DC)
-                        : const Color(0xFF24201B),
-                    onDecorationTap: (decoration, hit) {
-                      if (decoration.surah > 0 && decoration.ayah > 0) {
-                        unawaited(_showAyahDetails(decoration.surah, decoration.ayah));
-                      }
-                    },
-                  ),
-                ),
+              Listener(
+                onPointerDown: (event) => _pointerDownPosition = event.position,
+                onPointerUp: (event) {
+                  final down = _pointerDownPosition;
+                  _pointerDownPosition = null;
+                  if (_page != null) _lastPageTap = event.localPosition;
+                  if ((_page != null || _initializing) &&
+                      down != null &&
+                      (event.position - down).distance < 12) {
+                    _toggleControls();
+                  }
+                },
+                child: _initializing
+                    ? _LoadingState(progress: _downloadProgress)
+                    : _error != null
+                        ? _ErrorState(error: _error!, onRetry: _retry)
+                        : page == null
+                            ? _LoadingState(progress: _downloadProgress)
+                            : QvpPageView(
+                                page: page,
+                                labelLanguage: QvpLanguage.arabic,
+                                onSwipe: (pages) =>
+                                    unawaited(_loadPage(_pageNumber + pages)),
+                                onSelectionChanged: (words) {
+                                  if (!mounted) return;
+                                  setState(() => _selectedWords = words);
+                                },
+                                onWordTap: (word, hit) => _handleWordTap(word),
+                                controller: _view,
+                                layout: QvpViewLayout(
+                                  padTop: _controlsVisible ? 106 : 0,
+                                  padBottom: _controlsVisible ? 184 : 0,
+                                  padSide: 0,
+                                  gridLines: page.nLines,
+                                  fillHeight: false,
+                                ),
+                                paper: paper,
+                                defaultInk: isDark
+                                    ? const Color(0xFFECE7DC)
+                                    : const Color(0xFF24201B),
+                                onDecorationTap: (decoration, hit) {
+                                  if (decoration.surah > 0 &&
+                                      decoration.ayah > 0) {
+                                    unawaited(_showAyahDetails(
+                                      decoration.surah,
+                                      decoration.ayah,
+                                    ));
+                                  }
+                                },
+                              ),
+              ),
               if (_loadingPage)
                 const Positioned(
                   top: 0,
