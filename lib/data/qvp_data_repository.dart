@@ -217,7 +217,9 @@ class QvpDataRepository {
     );
     if (manifestResponse.statusCode != 200) {
       throw StateError(
-        'Could not load Tajweed manifest (HTTP ${manifestResponse.statusCode}).',
+        'Could not load Tajweed manifest (HTTP ' +
+            manifestResponse.statusCode.toString() +
+            ').',
       );
     }
     final decoded = jsonDecode(utf8.decode(manifestResponse.bodyBytes));
@@ -242,24 +244,23 @@ class QvpDataRepository {
     if (entry == null) {
       throw FormatException('Tajweed manifest does not declare $assetPath.');
     }
+
     final expectedBytes = entry['bytes'];
     final expectedDigest = entry['sha256'];
     if (expectedBytes is! int ||
         expectedDigest is! String ||
-        !RegExp(r'^[a-fA-F0-9]{64}
-
-  void dispose() {
-    _verifiedAssets.clear();
-    if (_ownsClient) _client.close();
-  }
-}
-).hasMatch(expectedDigest)) {
+        expectedDigest.length != 64 ||
+        int.tryParse(expectedDigest, radix: 16) == null) {
       throw const FormatException('Invalid Tajweed asset integrity metadata.');
     }
 
     final response = await _client.get(Uri.parse(tajweedUrl));
     if (response.statusCode != 200) {
-      throw StateError('Could not download Tajweed scheme (HTTP ${response.statusCode}).');
+      throw StateError(
+        'Could not download Tajweed scheme (HTTP ' +
+            response.statusCode.toString() +
+            ').',
+      );
     }
     final bytes = Uint8List.fromList(response.bodyBytes);
     if (bytes.length != expectedBytes ||
@@ -272,7 +273,9 @@ class QvpDataRepository {
     final editionId = edition is Map ? edition['id'] : null;
     if (scheme.scheme != tajweedScheme || editionId != mushaf) {
       scheme.dispose();
-      throw const FormatException('Tajweed scheme does not match the pinned Mushaf edition.');
+      throw const FormatException(
+        'Tajweed scheme does not match the pinned Mushaf edition.',
+      );
     }
     return scheme;
   }
