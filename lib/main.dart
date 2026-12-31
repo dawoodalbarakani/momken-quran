@@ -892,41 +892,40 @@ class _ReaderBottomNavigation extends StatelessWidget {
     final selectedColor = Theme.of(context).colorScheme.primary;
     final inactiveColor = Theme.of(context).colorScheme.onSurfaceVariant;
     return SizedBox(
-        height: 66,
-        child: Row(
-          children: [
-            for (var i = 0; i < _items.length; i++)
-              Expanded(
-                child: InkWell(
-                  onTap: () => onTap(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _items[i].$1,
-                          size: 25,
+      height: 66,
+      child: Row(
+        children: [
+          for (var i = 0; i < _items.length; i++)
+            Expanded(
+              child: InkWell(
+                onTap: () => onTap(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        _items[i].$1,
+                        size: 25,
+                        color: i == 4 ? selectedColor : inactiveColor,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _items[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: i == 4 ? FontWeight.w700 : FontWeight.w500,
                           color: i == 4 ? selectedColor : inactiveColor,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          _items[i].$2,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: i == 4 ? FontWeight.w700 : FontWeight.w500,
-                            color: i == 4 ? selectedColor : inactiveColor,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
