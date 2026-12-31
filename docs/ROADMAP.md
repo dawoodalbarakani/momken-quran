@@ -10,7 +10,7 @@
 - [x] Pin QVP data release v1.1.0 for hafs-kfgqpc-1441.
 - [x] Migrate to QVP format 2 and remove legacy words sidecars.
 - [x] Verify page/atlas/letter bytes by manifest SHA-256 and byte length.
-- [x] Attach QVL layers and load Dar al-Maʿrifa QTD tajweed scheme.
+- [x] Attach published QVL layers and load the edition-matched Dar al-Maʿrifa QTD scheme with manifest integrity verification.
 - [x] Wire word taps, ayah highlighting, range selection and citation text.
 - [ ] Run Flutter analyze/tests and all CI build targets on this branch.
 - [ ] Verify Android native FFI and Web WASM at runtime.
