@@ -16,12 +16,17 @@
 - [ ] Verify Android native FFI and Web WASM at runtime.
 - [ ] Compare representative pages and tajweed output against authorised print references.
 
-## Phase 2 — Durable offline data
-- [ ] Persist verified pages, atlas and letter layers.
-- [ ] Implement Web Cache API / IndexedDB and native filesystem cache.
-- [ ] Full-pack download manager, progress, retries and resumability.
-- [ ] Atomic activation, rollback and corrupted-data recovery tests.
-- [ ] Offline restart tests on Android and Web.
+## Phase 2 — Offline data
+- [x] Native mobile/desktop first-run full-pack download from the canonical GitHub release.
+- [x] Verify pinned archive SHA-256 and every file digest in `VERSION.json`.
+- [x] Stage extraction and atomically activate the versioned local page pack.
+- [x] Load native pages and atlas from local files without CDN requests.
+- [x] Bundle the native QTD scheme and verify it before engine loading.
+- [x] Integrate `quran_text: ^0.1.0` for bundled Hafs text and local search.
+- [ ] Add resumable downloads and explicit storage-management UI.
+- [ ] Obtain a complete matching QVL layer set for offline letter-level tajweed on every page.
+- [ ] Verify offline restart on physical Android and desktop devices.
+- [ ] Implement Web Cache API / IndexedDB; web remains CDN-backed in this phase.
 
 ## Phase 3 — Reader navigation and local state
 - [ ] Surah list, juz, hizb and rubʿ navigation from the QVP atlas.
