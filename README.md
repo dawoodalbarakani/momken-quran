@@ -37,7 +37,7 @@ The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verif
 
 ## Development
 
-Requires Flutter 3.22+ and Dart 3.6+.
+Requires Flutter 3.44+ and Dart 3.12+ (CI follows the latest stable Flutter release).
 
 ```bash
 bash tool/bootstrap_platforms.sh
