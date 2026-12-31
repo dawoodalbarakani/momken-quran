@@ -343,7 +343,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       child: Scaffold(
         backgroundColor: paper,
         body: SafeArea(
-          child: Stack(
+          child: Listener(
+            onPointerUp: (_) => _revealControls(),
+            child: Stack(
             fit: StackFit.expand,
             children: [
               if (_initializing)
@@ -448,6 +450,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
