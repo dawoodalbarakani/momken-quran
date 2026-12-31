@@ -62,6 +62,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _pageNumber = 1;
   int _wordHighlight = 0;
   int _tajweedHandle = 0;
+  List<int> _selectedWords = const [];
   bool _tajweedEnabled = true;
   Offset? _lastPageTap;
 
@@ -132,6 +133,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     setState(() {
       _loadingPage = true;
       _wordHighlight = 0;
+      _selectedWords = const [];
     });
 
     QvpPage? pendingPage;
@@ -224,6 +226,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 onMenu: () => _showMessage('قائمة السور والأجزاء'),
                 onTajweed: _toggleTajweed,
                 tajweedEnabled: _tajweedEnabled,
+                onCopySelection: _copySelection,
+                hasSelection: _selectedWords.isNotEmpty,
               ),
               Expanded(
                 child: _initializing
@@ -244,7 +248,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                       labelLanguage: QvpLanguage.arabic,
                                       onSwipe: (pages) => unawaited(_loadPage(_pageNumber + pages)),
                                       onSelectionChanged: (words) {
-                                        if (words.isNotEmpty) _showSelection();
+                                        if (!mounted) return;
+                                        setState(() => _selectedWords = words);
                                       },
                                       onWordTap: (word, hit) => _handleWordTap(word),
                                       controller: _view,
@@ -479,21 +484,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
-  Future<void> _showSelection() async {
+  Future<void> _copySelection() async {
     final text = _page?.selectionText(citation: true) ?? '';
-    if (text.isEmpty) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: SelectableText(text, textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
-        ),
-      ),
-    );
+    if (text.isEmpty) {
+      _showMessage('حدد الكلمات أولاً بالضغط المطوّل');
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: text));
+    _showMessage('تم نسخ النص المحدد مع مرجع الآية');
   }
 
   void _showMessage(String message) {
@@ -591,6 +589,8 @@ class _ReaderToolbar extends StatelessWidget {
     required this.onMenu,
     required this.onTajweed,
     required this.tajweedEnabled,
+    required this.onCopySelection,
+    required this.hasSelection,
   });
 
   final Color ink;
@@ -600,6 +600,8 @@ class _ReaderToolbar extends StatelessWidget {
   final VoidCallback onMenu;
   final VoidCallback onTajweed;
   final bool tajweedEnabled;
+  final VoidCallback onCopySelection;
+  final bool hasSelection;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -616,6 +618,7 @@ class _ReaderToolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
                 IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
+                IconButton(onPressed: hasSelection ? onCopySelection : null, icon: Icon(Icons.content_copy, color: ink, size: 24), tooltip: 'نسخ التحديد'),
               ]),
               IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
             ],
