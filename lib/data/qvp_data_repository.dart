@@ -95,6 +95,8 @@ class QvpDataManifest {
     );
   }
 
+  bool hasAsset(String path) => _files.containsKey(path);
+
   String expectedSha256(String path) {
     final digest = _files[path];
     if (digest == null) {
@@ -199,7 +201,10 @@ class QvpDataRepository {
 
   Future<bool> attachLetters(QvpPage page, int pageNumber) async {
     final name = pageNumber.toString().padLeft(3, '0');
-    final bytes = await loadVerifiedAsset('$name.qvl');
+    final assetPath = '$name.qvl';
+    final manifest = await loadManifest();
+    if (!manifest.hasAsset(assetPath)) return false;
+    final bytes = await loadVerifiedAsset(assetPath);
     if (!page.attachLetters(bytes)) {
       throw FormatException('QVP engine refused the verified letter layer $name.qvl.');
     }
