@@ -54,14 +54,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   QvpEngine? _engine;
   QvpAtlas? _atlas;
   QvpPage? _page;
+  QvpTajweed? _tajweed;
   Object? _error;
 
   bool _initializing = true;
   bool _loadingPage = false;
   int _pageNumber = 1;
   int _wordHighlight = 0;
-  double? _pointerStartX;
-  double? _pointerStartY;
+  int _tajweedHandle = 0;
+  bool _tajweedEnabled = true;
 
   @override
   void initState() {
@@ -76,10 +77,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     QvpEngine? engine;
     QvpAtlas? atlas;
     QvpPage? page;
+    QvpTajweed? tajweed;
     try {
       engine = kIsWeb ? await QvpEngine.initWeb() : QvpEngine.open();
       atlas = await _repository.loadAtlas(engine);
+      tajweed = await _repository.loadTajweed(engine);
       page = await _repository.loadPage(engine, 1);
+      await _repository.attachLetters(page, 1);
+      if (_tajweedEnabled) _tajweedHandle = page.styleTajweed(tajweed);
       if (!mounted) {
         page.dispose();
         atlas.dispose();
@@ -89,11 +94,13 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       setState(() {
         _engine = engine;
         _atlas = atlas;
+        _tajweed = tajweed;
         _page = page;
         _initializing = false;
       });
     } catch (error) {
       page?.dispose();
+      tajweed?.dispose();
       atlas?.dispose();
       engine?.dispose();
       if (!mounted) return;
@@ -117,6 +124,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
     try {
       final next = await _repository.loadPage(engine, target);
+      await _repository.attachLetters(next, target);
+      final scheme = _tajweed;
+      if (_tajweedEnabled && scheme != null) {
+        _tajweedHandle = next.styleTajweed(scheme);
+      }
       if (!mounted) {
         next.dispose();
         return;
@@ -144,32 +156,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     }
   }
 
-  void _handlePointerDown(PointerDownEvent event) {
-    _pointerStartX = event.position.dx;
-    _pointerStartY = event.position.dy;
-  }
-
-  void _handlePointerUp(PointerUpEvent event) {
-    final startX = _pointerStartX;
-    final startY = _pointerStartY;
-    _pointerStartX = null;
-    _pointerStartY = null;
-    if (startX == null || startY == null || _loadingPage || _page == null) {
-      return;
-    }
-
-    final dx = event.position.dx - startX;
-    final dy = event.position.dy - startY;
-
-    // Mushaf pages advance from right to left: swipe left for the next page.
-    if (dx.abs() < 56 || dx.abs() < dy.abs() * 1.25) return;
-    if (dx < 0) {
-      unawaited(_loadPage(_pageNumber + 1));
-    } else {
-      unawaited(_loadPage(_pageNumber - 1));
-    }
-  }
-
   void _retry() {
     if (_engine == null) {
       setState(() {
@@ -189,6 +175,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       SystemUiMode.edgeToEdge,
     ));
     _page?.dispose();
+    _tajweed?.dispose();
     _atlas?.dispose();
     _engine?.dispose();
     _view.dispose();
@@ -215,13 +202,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 onCalendar: () => _showMessage('الفهرس والتقويم'),
                 onSearch: () => _showSearch(),
                 onMenu: () => _showMessage('قائمة السور والأجزاء'),
+                onTajweed: _toggleTajweed,
+                tajweedEnabled: _tajweedEnabled,
               ),
               Expanded(
-                child: Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerDown: _handlePointerDown,
-                  onPointerUp: _handlePointerUp,
-                  child: _initializing
+                child: _initializing
                       ? const _LoadingState()
                       : _error != null
                           ? _ErrorState(error: _error!, onRetry: _retry)
@@ -232,6 +217,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                   children: [
                                     QvpPageView(
                                       page: page,
+                                      labelLanguage: QvpLanguage.arabic,
+                                      onSwipe: (pages) => unawaited(_loadPage(_pageNumber + pages)),
+                                      onSelectionChanged: (words) {
+                                        if (words.isNotEmpty) _showSelection();
+                                      },
+                                      onWordTap: (word, hit) => _showWordDetails(word),
                                       controller: _view,
                                       layout: const QvpViewLayout(
                                         padTop: 0,
@@ -242,20 +233,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                       defaultInk: isDark
                                           ? const Color(0xFFECE7DC)
                                           : const Color(0xFF24201B),
-                                      onWordTap: (word, hit) {
-                                        if (_wordHighlight != 0) {
-                                          page.removeHighlight(_wordHighlight);
-                                        }
-                                        _wordHighlight = page.highlight(
-                                          T.word(word.index),
-                                          const QvpHighlightStyle(
-                                            mode: 'band',
-                                            band: 0x33176B52,
-                                            ms: 180,
-                                            layer: QvpLayer.selection,
-                                          ),
-                                        );
-                                      },
                                       onDecorationTap: (decoration, hit) {},
                                     ),
                                     if (_loadingPage)
@@ -278,6 +255,91 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _toggleTajweed() {
+    final page = _page;
+    final scheme = _tajweed;
+    if (page == null || scheme == null || !page.hasLetters) {
+      _showMessage('بيانات التجويد غير متاحة لهذه الصفحة');
+      return;
+    }
+    setState(() {
+      _tajweedEnabled = !_tajweedEnabled;
+      if (_tajweedEnabled) {
+        _tajweedHandle = page.styleTajweed(scheme);
+      } else if (_tajweedHandle != 0) {
+        page.removeStyle(_tajweedHandle);
+        _tajweedHandle = 0;
+      }
+    });
+  }
+
+  Future<void> _showWordDetails(QvpWordInfo word) async {
+    final page = _page;
+    if (page == null) return;
+    if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
+    _wordHighlight = page.highlight(
+      T.ayah(word.surah, word.ayah),
+      const QvpHighlightStyle(
+        mode: 'band',
+        band: '#176b5240',
+        transitionMs: 160,
+        layer: QvpLayer.selection,
+      ),
+    );
+    final wordText = page.wordTextStandard(word.index);
+    final ayahText = page.text('${word.surah}:${word.ayah}');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('سورة ${word.surah} • الآية ${word.ayah} • الكلمة ${word.word}',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 12),
+              SelectableText(wordText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              SelectableText(ayahText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('التفسير'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showSelection() async {
+    final text = _page?.selectionText(citation: true) ?? '';
+    if (text.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: SelectableText(text, textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
         ),
       ),
     );
@@ -376,6 +438,8 @@ class _ReaderToolbar extends StatelessWidget {
     required this.onCalendar,
     required this.onSearch,
     required this.onMenu,
+    required this.onTajweed,
+    required this.tajweedEnabled,
   });
 
   final Color ink;
@@ -383,6 +447,8 @@ class _ReaderToolbar extends StatelessWidget {
   final VoidCallback onCalendar;
   final VoidCallback onSearch;
   final VoidCallback onMenu;
+  final VoidCallback onTajweed;
+  final bool tajweedEnabled;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -398,6 +464,7 @@ class _ReaderToolbar extends StatelessWidget {
                 IconButton(onPressed: onCalendar, icon: Icon(Icons.calendar_month_outlined, color: ink, size: 28), tooltip: 'الفهرس'),
                 const SizedBox(width: 8),
                 IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
+                IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
               ]),
               IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
             ],
