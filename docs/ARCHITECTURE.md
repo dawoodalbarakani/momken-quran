@@ -52,7 +52,7 @@ Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Qu
 ## Quality gates
 - All six platforms build and load QVP.
 - Page 1 visually matches an authorised printed Mushaf.
-- Manifest, page and QVL checksums are verified before decoding/attachment.
+- Manifest and page checksums, plus QVL checksums when layers are published, are verified before decoding/attachment.
 - Word, ayah, selection and tajweed interactions are tested on real runtime.
 - Offline restart and IndexedDB persistence are required before offline-first release.
 - Quran display text is never generated or silently normalized.
