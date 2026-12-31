@@ -227,7 +227,7 @@ class QvpOfflinePack {
       throw ArgumentError.value(relative, 'relative', 'Invalid QVP asset path.');
     }
     final file = File(
-      '${rootPath}${Platform.pathSeparator}${relative.replaceAll('/', Platform.pathSeparator)}',
+      '$rootPath${Platform.pathSeparator}${relative.replaceAll('/', Platform.pathSeparator)}',
     );
     return file.readAsBytes();
   }
