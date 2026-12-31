@@ -183,9 +183,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       case 3:
         _showMessage('الختمة: تتبع تقدم الختمة قيد الإعداد.');
         break;
-      case 4:
-        _openNavigation();
-        break;
     }
   }
 
