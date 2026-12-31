@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
+import 'package:qvp_flutter/qvp_flutter.dart';
 
 const _surahNames = <String>[
   'الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس',
@@ -279,6 +280,103 @@ String _arabicNumber(int value) {
   return value.toString().split('').map((digit) => digits[int.parse(digit)]).join();
 }
 
+
+
+class ReaderPageHeader extends StatelessWidget {
+  const ReaderPageHeader({
+    super.key,
+    required this.surahName,
+    required this.juzNumber,
+  });
+
+  final String surahName;
+  final int juzNumber;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: SizedBox(
+          height: 42,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'سورة $surahName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+                Text(
+                  'الجزء ${_arabicNumber(juzNumber)}',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class ReaderPageFooter extends StatelessWidget {
+  const ReaderPageFooter({
+    super.key,
+    required this.pageNumber,
+    required this.divisions,
+  });
+
+  final int pageNumber;
+  final List<QvpDivision> divisions;
+
+  String _divisionLabel(QvpDivision division) {
+    final number = _arabicNumber(division.number);
+    return switch (division.division) {
+      'juz' => 'الجزء $number',
+      'hizb' => 'الحزب $number',
+      'nisf' => 'نصف الحزب $number',
+      'rubuAlHizb' => 'ربع الحزب $number',
+      _ => '',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = divisions
+        .map(_divisionLabel)
+        .where((label) => label.isNotEmpty)
+        .toList(growable: false);
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 5,
+            children: [
+              Chip(
+                visualDensity: VisualDensity.compact,
+                label: Text('الصفحة ${_arabicNumber(pageNumber)}'),
+              ),
+              for (final label in labels)
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(label),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _NavigationPanelAction extends StatelessWidget {
   const _NavigationPanelAction({
