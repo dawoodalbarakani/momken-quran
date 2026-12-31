@@ -361,6 +361,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     }
     final ayahText = await quranAyahText(word.surah, word.ayah) ??
         page.text('${word.surah}:${word.ayah}');
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -411,6 +412,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       ),
     );
     final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -527,7 +529,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               if (query.isEmpty) return;
               try {
                 final results = await searchQuranText(query);
-                if (!mounted) return;
+                if (!context.mounted) return;
                 if (results.isEmpty) {
                   _showMessage('لم يتم العثور على نتائج');
                   return;
@@ -543,7 +545,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         height: 420,
                         child: ListView.separated(
                           itemCount: results.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          separatorBuilder: (_, _) => const Divider(height: 1),
                           itemBuilder: (context, index) {
                             final item = results[index];
                             final pageNumber = item['page'] as int;
