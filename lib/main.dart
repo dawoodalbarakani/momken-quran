@@ -190,9 +190,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(SystemChrome.setEnabledSystemUIMode(
-      kIsWeb ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
-    ));
+    if (kIsWeb) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.immersiveSticky,
+      ));
+    } else {
+      unawaited(SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: const [],
+      ));
+    }
     unawaited(_initialize());
   }
 
