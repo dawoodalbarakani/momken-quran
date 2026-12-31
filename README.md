@@ -25,7 +25,7 @@ The engine and page data are independently versioned. This app pins:
 - Page data: `qvp/v1.1.0/hafs-kfgqpc-1441`.
 - Tajweed scheme: `tajweed/v0.6.0/hafs-kfgqpc-1441/dar-al-maarifa.qtd`.
 
-The 1.0 engine requires QVP format 2. It reads the word text, signs and search form directly from each page; the old `NNN.words.json` sidecars and format-1 checks are removed. Each requested `.qvp` and atlas asset, and each available `.qvl` layer, is verified against the immutable edition manifest before decoding or attaching. Tajweed is applied only after the page's matching letter layer has attached successfully.
+The 1.0 engine requires QVP format 2. It reads the word text, signs and search form directly from each page; the old `NNN.words.json` sidecars and format-1 checks are removed. Each requested `.qvp` and atlas asset, and each available `.qvl` layer, is verified against the immutable edition manifest before decoding or attaching. The edition-specific QTD tajweed file is verified against its own versioned manifest and its embedded Mushaf id before loading. Tajweed is applied only after the page's matching letter layer has attached successfully.
 
 The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verify those assets instead of downloading an older engine build into the package cache.
 
