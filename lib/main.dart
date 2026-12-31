@@ -361,7 +361,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     }
     final ayahText = await quranAyahText(word.surah, word.ayah) ??
         page.text('${word.surah}:${word.ayah}');
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -412,7 +412,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       ),
     );
     final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
