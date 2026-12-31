@@ -253,7 +253,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                       defaultInk: isDark
                                           ? const Color(0xFFECE7DC)
                                           : const Color(0xFF24201B),
-                                      onDecorationTap: (decoration, hit) {},
+                                      onDecorationTap: (decoration, hit) {
+                                        if (decoration.surah > 0 && decoration.ayah > 0) {
+                                          unawaited(_showAyahDetails(decoration.surah, decoration.ayah));
+                                        }
+                                      },
                                       ),
                                     ),
                                     if (_loadingPage)
@@ -370,6 +374,50 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               SelectableText(ayahText,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAyahDetails(int surah, int ayah) async {
+    final page = _page;
+    if (page == null) return;
+    if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
+    _wordHighlight = page.highlight(
+      T.ayah(surah, ayah),
+      const QvpHighlightStyle(
+        mode: 'band',
+        band: '#176b5240',
+        transitionMs: 160,
+        layer: QvpLayer.selection,
+      ),
+    );
+    final ayahText = page.text('$surah:$ayah');
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('الآية $surah:$ayah',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 12),
+              SelectableText(ayahText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('التفسير'),
+              ),
             ],
           ),
         ),
