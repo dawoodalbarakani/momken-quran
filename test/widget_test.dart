@@ -21,6 +21,7 @@ void main() {
     expect(find.byType(AppBar), findsNothing);
     expect(find.byTooltip('الإعدادات'), findsOneWidget);
     expect(find.byTooltip('بحث'), findsOneWidget);
+    expect(find.byTooltip('التجويد'), findsOneWidget);
     expect(find.byTooltip('القائمة'), findsOneWidget);
     expect(find.text('علي جابر'), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);
