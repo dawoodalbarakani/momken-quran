@@ -176,14 +176,19 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     switch (index) {
       case 0:
         _showMessage('الملاحظات: سيتم ربطها بقاعدة الملاحظات المحلية.');
+        break;
       case 1:
         _showMessage('المفضلة: أضف آية إلى المفضلة من قائمة الآية.');
+        break;
       case 2:
         _openNavigation();
+        break;
       case 3:
         _openToday();
+        break;
       case 4:
         _openNavigation();
+        break;
     }
   }
 
@@ -932,4 +937,65 @@ class _ReaderControls extends StatelessWidget {
           ],
         ),
       );
+}
+
+
+class _ReaderBottomNavigation extends StatelessWidget {
+  const _ReaderBottomNavigation({required this.onTap});
+
+  final ValueChanged<int> onTap;
+
+  static const _items = <(IconData, String)>[
+    (Icons.sticky_note_2_outlined, 'الملاحظات'),
+    (Icons.star_outline_rounded, 'مميزة بنجمة'),
+    (Icons.bookmark_border_rounded, 'الفواصل'),
+    (Icons.check_circle_outline_rounded, 'الختمة'),
+    (Icons.format_list_bulleted_rounded, 'السور'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedColor = Theme.of(context).colorScheme.primary;
+    final inactiveColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 66,
+        child: Row(
+          children: [
+            for (var i = 0; i < _items.length; i++)
+              Expanded(
+                child: InkWell(
+                  onTap: () => onTap(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _items[i].$1,
+                          size: 25,
+                          color: i == 4 ? selectedColor : inactiveColor,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _items[i].$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: i == 4 ? FontWeight.w700 : FontWeight.w500,
+                            color: i == 4 ? selectedColor : inactiveColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
