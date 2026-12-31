@@ -1,92 +1,221 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 class QvpDataManifest {
-  QvpDataManifest._({required this.version, required this.formatVersion, required this.pages, required Map<String, String> files}) : _files = Map.unmodifiable(files);
-  static const expectedVersion = '0.9.0';
-  static const expectedFormatVersion = 1;
+  QvpDataManifest._({
+    required this.version,
+    required this.mushaf,
+    required this.formatVersion,
+    required this.pages,
+    required Map<String, String> files,
+    required Map<String, int> sizes,
+  })  : _files = Map.unmodifiable(files),
+        _sizes = Map.unmodifiable(sizes);
+
+  static const expectedVersion = 'v1.1.0';
+  static const expectedMushaf = 'hafs-kfgqpc-1441';
+  static const expectedFormatVersion = 2;
   static const expectedPageCount = 604;
+
   final String version;
+  final String mushaf;
   final int formatVersion;
   final int pages;
   final Map<String, String> _files;
+  final Map<String, int> _sizes;
+
   factory QvpDataManifest.fromJson(Map<String, Object?> json) {
     final version = json['version'];
-    final formatVersion = json['format_version'];
-    final pages = json['pages'];
+    final mushaf = json['mushaf'];
+    final release = json['release'];
     final rawFiles = json['files'];
-    if (version != expectedVersion) throw FormatException('Expected QVP data 0.9.0, received $version.');
-    if (formatVersion != expectedFormatVersion) throw FormatException('Unsupported QVP page format: $formatVersion.');
-    if (pages != expectedPageCount) throw FormatException('Expected 604 Mushaf pages, received $pages.');
-    if (rawFiles is! Map) throw const FormatException('QVP VERSION.json has no files map.');
-    final files = <String, String>{};
-    for (final entry in rawFiles.entries) {
-      if (entry.key is! String || entry.value is! String) throw const FormatException('Invalid QVP file digest entry.');
-      final path = entry.key as String;
-      final digest = entry.value as String;
-      if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(digest)) throw FormatException('Invalid SHA-256 digest for $path.');
-      files[path] = digest.toLowerCase();
+
+    if (version != expectedVersion) {
+      throw FormatException('Expected QVP data $expectedVersion, received $version.');
     }
-    return QvpDataManifest._(version: version as String, formatVersion: formatVersion as int, pages: pages as int, files: files);
+    if (mushaf != expectedMushaf) {
+      throw FormatException('Expected $expectedMushaf, received $mushaf.');
+    }
+    if (release is! Map) {
+      throw const FormatException('QVP manifest has no release metadata.');
+    }
+
+    final releaseVersion = release['version']?.toString().replaceFirst(RegExp(r'^v'), '');
+    final formatVersion = release['format_version'];
+    final pages = release['pages'] ?? release['page_count'];
+    if (releaseVersion != '1.1.0') {
+      throw FormatException('Unexpected QVP release metadata version: $releaseVersion.');
+    }
+    if (formatVersion != expectedFormatVersion) {
+      throw FormatException('Unsupported QVP page format: $formatVersion.');
+    }
+    if (pages != expectedPageCount) {
+      throw FormatException('Expected 604 Mushaf pages, received $pages.');
+    }
+    if (rawFiles is! List) {
+      throw const FormatException('QVP manifest files must be an array.');
+    }
+
+    final files = <String, String>{};
+    final sizes = <String, int>{};
+    for (final item in rawFiles) {
+      if (item is! Map) {
+        throw const FormatException('Invalid QVP manifest file entry.');
+      }
+      final name = item['name'];
+      final digest = item['sha256'];
+      final bytes = item['bytes'];
+      if (name is! String || name.isEmpty || name.startsWith('/') || name.contains('..')) {
+        throw const FormatException('Invalid QVP manifest file name.');
+      }
+      if (digest is! String || !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(digest)) {
+        throw FormatException('Invalid SHA-256 digest for $name.');
+      }
+      if (bytes is! int || bytes < 0) {
+        throw FormatException('Invalid byte length for $name.');
+      }
+      if (files.containsKey(name)) {
+        throw FormatException('Duplicate QVP manifest entry: $name.');
+      }
+      files[name] = digest.toLowerCase();
+      sizes[name] = bytes;
+    }
+
+    return QvpDataManifest._(
+      version: version as String,
+      mushaf: mushaf as String,
+      formatVersion: formatVersion as int,
+      pages: pages as int,
+      files: files,
+      sizes: sizes,
+    );
   }
+
   String expectedSha256(String path) {
     final digest = _files[path];
-    if (digest == null) throw FormatException('$path is not listed in QVP data $version.');
+    if (digest == null) {
+      throw FormatException('$path is not listed in QVP data $version.');
+    }
     return digest;
   }
+
   void verifyAsset(String path, List<int> bytes) {
-    if (sha256.convert(bytes).toString() != expectedSha256(path)) throw FormatException('Integrity check failed for $path in QVP data $version.');
+    final expectedSize = _sizes[path];
+    if (expectedSize == null || bytes.length != expectedSize) {
+      throw FormatException('Byte length mismatch for $path in QVP data $version.');
+    }
+    if (sha256.convert(bytes).toString() != expectedSha256(path)) {
+      throw FormatException('SHA-256 integrity check failed for $path in QVP data $version.');
+    }
   }
 }
 
 class QvpDataRepository {
-  QvpDataRepository({http.Client? client}) : _client = client ?? http.Client(), _ownsClient = client == null;
+  QvpDataRepository({http.Client? client})
+      : _client = client ?? http.Client(),
+        _ownsClient = client == null;
+
   static const dataVersion = QvpDataManifest.expectedVersion;
-  static const baseUrl = 'https://cdn.quran.ws/qvp/v$dataVersion';
+  static const mushaf = QvpDataManifest.expectedMushaf;
+  static const tajweedVersion = 'v0.6.0';
+  static const tajweedScheme = 'dar-al-maarifa';
+  static const baseUrl = 'https://cdn.quran.ws/qvp/$dataVersion/$mushaf';
+  static const tajweedUrl =
+      'https://cdn.quran.ws/tajweed/$tajweedVersion/$mushaf/$tajweedScheme.qtd';
+
   final http.Client _client;
   final bool _ownsClient;
   final Map<String, Uint8List> _verifiedAssets = {};
   Future<QvpDataManifest>? _manifestFuture;
-  Future<QvpDataManifest> loadManifest() => _manifestFuture ??= _fetchManifest().catchError((Object error) { _manifestFuture = null; throw error; });
+
+  Future<QvpDataManifest> loadManifest() =>
+      _manifestFuture ??= _fetchManifest().catchError((Object error) {
+        _manifestFuture = null;
+        throw error;
+      });
+
   Future<QvpDataManifest> _fetchManifest() async {
-    final response = await _client.get(Uri.parse('$baseUrl/VERSION.json'));
-    if (response.statusCode != 200) throw StateError('Could not load QVP release metadata (HTTP ' + response.statusCode.toString() + ').');
+    final response = await _client.get(Uri.parse('$baseUrl/manifest.json'));
+    if (response.statusCode != 200) {
+      throw StateError('Could not load QVP manifest (HTTP ${response.statusCode}).');
+    }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    if (decoded is! Map<String, dynamic>) throw const FormatException('Invalid QVP VERSION.json document.');
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid QVP manifest document.');
+    }
     return QvpDataManifest.fromJson(decoded);
   }
+
   Future<Uint8List> loadVerifiedAsset(String path) async {
     final cached = _verifiedAssets[path];
     if (cached != null) return cached;
+
     final manifest = await loadManifest();
     manifest.expectedSha256(path);
     final response = await _client.get(Uri.parse('$baseUrl/$path'));
-    if (response.statusCode != 200) throw StateError('Could not download $path (HTTP ' + response.statusCode.toString() + ').');
+    if (response.statusCode != 200) {
+      throw StateError('Could not download $path (HTTP ${response.statusCode}).');
+    }
     final bytes = Uint8List.fromList(response.bodyBytes);
     manifest.verifyAsset(path, bytes);
     _verifiedAssets[path] = bytes;
     return bytes;
   }
+
   Future<QvpAtlas> loadAtlas(QvpEngine engine) async {
-    if (engine.formatVersion != QvpDataManifest.expectedFormatVersion) throw FormatException('QVP engine format ' + engine.formatVersion.toString() + ' does not match data format 1.');
+    final manifest = await loadManifest();
+    if (engine.formatVersion != manifest.formatVersion) {
+      throw FormatException(
+        'QVP engine format ${engine.formatVersion} does not match data format ${manifest.formatVersion}.',
+      );
+    }
     final atlas = engine.loadAtlas(await loadVerifiedAsset('atlas.qva'));
-    if (atlas.pages != 604) { atlas.dispose(); throw FormatException('QVP atlas page count mismatch.'); }
+    if (atlas.pages != QvpDataManifest.expectedPageCount) {
+      atlas.dispose();
+      throw const FormatException('QVP atlas page count mismatch.');
+    }
     return atlas;
   }
+
   Future<QvpPage> loadPage(QvpEngine engine, int pageNumber) async {
-    if (pageNumber < 1 || pageNumber > 604) throw RangeError.range(pageNumber, 1, 604, 'pageNumber');
+    if (pageNumber < 1 || pageNumber > QvpDataManifest.expectedPageCount) {
+      throw RangeError.range(pageNumber, 1, 604, 'pageNumber');
+    }
     final name = pageNumber.toString().padLeft(3, '0');
-    final assets = await Future.wait([loadVerifiedAsset('$name.qvp'), loadVerifiedAsset('$name.words.json')]);
-    final page = engine.loadPage(assets[0]);
-    try {
-      if (page.page != pageNumber) throw FormatException('Requested page $pageNumber but decoded page ' + page.page.toString() + '.');
-      page.attachWords(utf8.decode(assets[1]));
-      if (!page.hasForm('rasmUthmani')) throw FormatException('Page $pageNumber has no verified Uthmani word form.');
-      return page;
-    } catch (_) { page.dispose(); rethrow; }
+    final bytes = await loadVerifiedAsset('$name.qvp');
+    final page = engine.loadPage(bytes);
+    if (page.page != pageNumber) {
+      page.dispose();
+      throw FormatException(
+        'Requested page $pageNumber but decoded page ${page.page}.',
+      );
+    }
+    return page;
   }
-  void dispose() { _verifiedAssets.clear(); if (_ownsClient) _client.close(); }
+
+  Future<bool> attachLetters(QvpPage page, int pageNumber) async {
+    final name = pageNumber.toString().padLeft(3, '0');
+    final bytes = await loadVerifiedAsset('$name.qvl');
+    if (!page.attachLetters(bytes)) {
+      throw FormatException('QVP engine refused the verified letter layer $name.qvl.');
+    }
+    return page.hasLetters;
+  }
+
+  Future<QvpTajweed> loadTajweed(QvpEngine engine) async {
+    final response = await _client.get(Uri.parse(tajweedUrl));
+    if (response.statusCode != 200) {
+      throw StateError('Could not download Tajweed scheme (HTTP ${response.statusCode}).');
+    }
+    return engine.loadTajweed(Uint8List.fromList(response.bodyBytes));
+  }
+
+  void dispose() {
+    _verifiedAssets.clear();
+    if (_ownsClient) _client.close();
+  }
 }
