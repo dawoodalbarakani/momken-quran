@@ -3,6 +3,15 @@
 ## Product boundary
 Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Quran.ws QVP is the renderer and interaction engine. Tafsir, audio, memorisation programmes, topic analysis, cloud accounts and social features require separately scoped data/services.
 
+## Reader experience
+- The Mushaf canvas occupies the full available reading area; reader chrome is initially hidden.
+- A single tap reveals the top toolbar and bottom controls. Any subsequent pointer interaction resets a four-second inactivity timer; the controls fade out when the timer expires.
+- Theme mode is persisted as System, Light or Dark using platform preferences.
+- Search uses the bundled Hafs text provider on native platforms and returns the matching QVP page for navigation.
+- The right-side index exposes Surah and Juz tabs. Surah start pages are resolved from the bundled Mushaf data; Juz navigation uses the Madinah Mushaf page index.
+- The Today sheet reports the current reading position and date; it does not invent completion statistics or reading goals.
+- Word, ayah and available exact-letter selections open contextual bottom sheets. Displayed Quran text continues to come from QVP or the bundled Hafs text provider; no text is generated or normalized.
+
 ## Runtime
 - Flutter Arabic RTL interface.
 - One QvpEngine owner per isolate.
