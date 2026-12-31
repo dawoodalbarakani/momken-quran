@@ -31,6 +31,10 @@ The 1.0 engine requires QVP format 2. It reads the word text, signs and search f
 
 The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verify those assets instead of downloading an older engine build into the package cache.
 
+Native page data is pinned to the GitHub release `data-v1.1.0`, asset `quran-engine-pages-hafs-kfgqpc-1441.tar.gz` (54,040,091 bytes; SHA-256 `dd3a2aabd2b5396257ae7bc8992a5d1db02ffebd83c7a862b6adfe940c4556e3`). The app validates the archive and every file listed in `VERSION.json`, stages extraction, and only then activates the local pack. First run requires a connection and temporary storage; later launches use local files.
+
+`quran_text: ^0.1.0` supplies bundled Hafs text for local ayah lookup and search on native platforms. The native Dar al-Maʿrifa QTD scheme is prepared at build time from the pinned Quran.ws npm package and verified before loading. The page archive does not include a complete QVL letter-layer set, so letter-level hit testing and tajweed coloring remain conditional on a matching verified layer. Web continues to use the CDN for page data because the full release bundle is Brotli-compressed and not directly decodable by browser APIs.
+
 ## Text integrity and interpretation
 - Never synthesize, normalize, silently correct or retype Quranic text.
 - Use `wordTextStandard` for labels and copied text; the engine's `word.text` is font-encoded and is not a general-purpose label string.
