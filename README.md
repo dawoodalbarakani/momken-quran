@@ -19,7 +19,10 @@
 - Exact word hit testing, word and ayah identification, word/ayah highlighting.
 - Long-press range selection and selection text with citation.
 - Optional QVL letter layers, exact letter taps and Dar al-Maʿrifa tajweed coloring, with QTD manifest SHA-256 verification.
-- Arabic RTL, responsive page stage, light/dark themes, loading and retry states.
+- Arabic RTL, responsive page stage, persistent system/light/dark theme modes, loading and retry states.
+- Tap-to-reveal reader chrome with automatic four-second inactivity hiding; Quran page remains full-screen when controls are hidden.
+- Dedicated settings and local-search screens, a right-side 114-surah navigation panel, today-reading sheet, and Mushaf-style five-item bottom navigation.
+- Word, ayah and exact-letter bottom sheets for QVP hit-test results.
 
 ## Engine and data compatibility
 The engine and page data are independently versioned. This app pins:
