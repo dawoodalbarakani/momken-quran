@@ -67,7 +67,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   void initState() {
     super.initState();
     unawaited(SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.immersiveSticky,
+      SystemUiMode.edgeToEdge,
     ));
     unawaited(_initialize());
   }
@@ -200,72 +200,119 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFF8F1E3);
+    final ink = isDark ? const Color(0xFFECE7DC) : const Color(0xFF176B45);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: isDark
-            ? const Color(0xFF101311)
-            : const Color(0xFFFFFDF7),
-        body: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: _handlePointerDown,
-          onPointerUp: _handlePointerUp,
-          child: SizedBox.expand(
-            child: _initializing
-                ? const _LoadingState()
-                : _error != null
-                    ? _ErrorState(error: _error!, onRetry: _retry)
-                    : page == null
-                        ? const _LoadingState()
-                        : Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              QvpPageView(
-                                page: page,
-                                controller: _view,
-                                layout: const QvpViewLayout(
-                                  padTop: 0,
-                                  padBottom: 0,
-                                  padSide: 0,
-                                ),
-                                paper: isDark
-                                    ? const Color(0xFF20231F)
-                                    : const Color(0xFFFFFDF7),
-                                defaultInk: isDark
-                                    ? const Color(0xFFECE7DC)
-                                    : const Color(0xFF24201B),
-                                onWordTap: (word, hit) {
-                                  if (_wordHighlight != 0) {
-                                    page.removeHighlight(_wordHighlight);
-                                  }
-                                  _wordHighlight = page.highlight(
-                                    T.word(word.index),
-                                    const QvpHighlightStyle(
-                                      mode: 'band',
-                                      band: 0x33176B52,
-                                      ms: 180,
-                                      layer: QvpLayer.selection,
+        backgroundColor: paper,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _ReaderToolbar(
+                ink: ink,
+                onSettings: () => _showMessage('إعدادات المصحف'),
+                onCalendar: () => _showMessage('الفهرس والتقويم'),
+                onSearch: () => _showSearch(),
+                onMenu: () => _showMessage('قائمة السور والأجزاء'),
+              ),
+              Expanded(
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: _handlePointerDown,
+                  onPointerUp: _handlePointerUp,
+                  child: _initializing
+                      ? const _LoadingState()
+                      : _error != null
+                          ? _ErrorState(error: _error!, onRetry: _retry)
+                          : page == null
+                              ? const _LoadingState()
+                              : Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    QvpPageView(
+                                      page: page,
+                                      controller: _view,
+                                      layout: const QvpViewLayout(
+                                        padTop: 0,
+                                        padBottom: 0,
+                                        padSide: 0,
+                                      ),
+                                      paper: paper,
+                                      defaultInk: isDark
+                                          ? const Color(0xFFECE7DC)
+                                          : const Color(0xFF24201B),
+                                      onWordTap: (word, hit) {
+                                        if (_wordHighlight != 0) {
+                                          page.removeHighlight(_wordHighlight);
+                                        }
+                                        _wordHighlight = page.highlight(
+                                          T.word(word.index),
+                                          const QvpHighlightStyle(
+                                            mode: 'band',
+                                            band: 0x33176B52,
+                                            ms: 180,
+                                            layer: QvpLayer.selection,
+                                          ),
+                                        );
+                                      },
+                                      onDecorationTap: (decoration, hit) {},
                                     ),
-                                  );
-                                },
-                                onDecorationTap: (decoration, hit) {},
-                              ),
-                              if (_loadingPage)
-                                const Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: LinearProgressIndicator(
-                                    minHeight: 2,
-                                  ),
+                                    if (_loadingPage)
+                                      const Positioned(
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        child: LinearProgressIndicator(minHeight: 2),
+                                      ),
+                                  ],
                                 ),
-                            ],
-                          ),
+                ),
+              ),
+              _ReaderControls(
+                ink: ink,
+                paper: paper,
+                pageNumber: _pageNumber,
+                onPageChanged: (value) => unawaited(_loadPage(value.round())),
+                onPlay: () => _showMessage('تشغيل التلاوة الصوتية قيد الإعداد'),
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  Future<void> _showSearch() async {
+    final controller = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('البحث في القرآن الكريم'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'اكتب كلمة للبحث'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _showMessage('سيتم تفعيل البحث النصي في مرحلة لاحقة');
+            },
+            child: const Text('بحث'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
   }
 }
 
@@ -317,6 +364,125 @@ class _ErrorState extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      );
+}
+
+
+class _ReaderToolbar extends StatelessWidget {
+  const _ReaderToolbar({
+    required this.ink,
+    required this.onSettings,
+    required this.onCalendar,
+    required this.onSearch,
+    required this.onMenu,
+  });
+
+  final Color ink;
+  final VoidCallback onSettings;
+  final VoidCallback onCalendar;
+  final VoidCallback onSearch;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(children: [
+                IconButton(onPressed: onSettings, icon: Icon(Icons.settings, color: ink, size: 28), tooltip: 'الإعدادات'),
+                const SizedBox(width: 12),
+                IconButton(onPressed: onCalendar, icon: Icon(Icons.calendar_month_outlined, color: ink, size: 28), tooltip: 'الفهرس'),
+                const SizedBox(width: 8),
+                IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
+              ]),
+              IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
+            ],
+          ),
+        ),
+      );
+}
+
+class _ReaderControls extends StatelessWidget {
+  const _ReaderControls({
+    required this.ink,
+    required this.paper,
+    required this.pageNumber,
+    required this.onPageChanged,
+    required this.onPlay,
+  });
+
+  final Color ink;
+  final Color paper;
+  final int pageNumber;
+  final ValueChanged<double> onPageChanged;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: paper,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: const Color(0xFFF2E9DC),
+              borderRadius: BorderRadius.circular(22),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: onPlay,
+                child: SizedBox(
+                  height: 58,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.play_arrow_rounded, color: ink, size: 38),
+                      const SizedBox(width: 22),
+                      Icon(Icons.keyboard_arrow_down, color: ink, size: 22),
+                      const SizedBox(width: 6),
+                      Text('علي جابر', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(Icons.menu_book_outlined, color: ink, size: 25),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: ink,
+                      inactiveTrackColor: const Color(0xFFE4D9C9),
+                      thumbColor: ink,
+                      overlayColor: ink.withValues(alpha: 0.12),
+                      trackHeight: 8,
+                    ),
+                    child: Slider(
+                      min: 1,
+                      max: 604,
+                      divisions: 603,
+                      value: pageNumber.toDouble(),
+                      onChanged: onPageChanged,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 34,
+                  child: Column(
+                    children: [
+                      Icon(Icons.undo_rounded, color: ink, size: 25),
+                      Text('$pageNumber', style: TextStyle(color: ink, fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       );
 }
