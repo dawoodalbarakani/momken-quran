@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
 """Apply least-privilege network permissions to generated Flutter platforms."""
 
 from pathlib import Path
+import plistlib
 import xml.etree.ElementTree as ET
 
 ANDROID_PERMISSION = "android.permission.INTERNET"
@@ -15,13 +15,12 @@ def configure_android() -> None:
         return
     tree = ET.parse(path)
     root = tree.getroot()
-    permission_tag = "uses-permission"
     present = {
         node.get(f"{{{ANDROID_NS}}}name")
-        for node in root.findall(permission_tag)
+        for node in root.findall("uses-permission")
     }
     if ANDROID_PERMISSION not in present:
-        permission = ET.Element(permission_tag)
+        permission = ET.Element("uses-permission")
         permission.set(f"{{{ANDROID_NS}}}name", ANDROID_PERMISSION)
         application = root.find("application")
         if application is None:
@@ -40,16 +39,13 @@ def configure_macos() -> None:
         path = Path(relative)
         if not path.exists():
             continue
-        tree = ET.parse(path)
-        root = tree.getroot()
+        with path.open("rb") as stream:
+            entitlements = plistlib.load(stream)
         key = "com.apple.security.network.client"
-        keys = [node.text for node in root.findall("key")]
-        if key not in keys:
-            key_node = ET.Element("key")
-            key_node.text = key
-            value_node = ET.Element("true")
-            root.extend((key_node, value_node))
-            tree.write(path, encoding="utf-8", xml_declaration=True)
+        if not entitlements.get(key, False):
+            entitlements[key] = True
+            with path.open("wb") as stream:
+                plistlib.dump(entitlements, stream, fmt=plistlib.FMT_XML, sort_keys=True)
             print(f"Enabled outbound network client entitlement in {path}")
 
 
