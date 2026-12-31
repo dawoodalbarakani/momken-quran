@@ -1,38 +1,39 @@
 # Momken Quran
 
-**مصحف ممكن** — an Arabic-first Flutter Mushaf reader for the Madinah Mushaf (Hafs 'an Asim), powered by qvp_flutter.
+**مصحف ممكن** — an Arabic-first Flutter Mushaf reader for the Hafs Madinah Mushaf (KFGQPC 1441 AH), powered by the official Quran.ws QVP engine.
 
 ## Approved product decisions
 - Android, iOS, Web, Windows, macOS and Linux.
-- Hafs 'an Asim; KFGQPC Madinah Mushaf page layout.
-- qvp_flutter 0.8.0, pinned to the verified integration API.
-- Immutable QVP page-data release v0.9.0.
-- SQLite for local user state; offline-first durable data cache is a later phase.
-- Independent repository; Ponytail Full implementation.
+- Hafs 'an Asim; KFGQPC Madinah Mushaf, 1441 AH.
+- Official `qvp_flutter 1.0.1`, pinned exactly.
+- Immutable page-data release `v1.1.0`, edition `hafs-kfgqpc-1441`, QVP format 2.
+- Tajweed scheme release `v0.6.0`, Dar al-Maʿrifa edition.
+- SQLite for local user state; durable offline page-pack management is a separate phase.
 
 ## Current implementation
-- QVP Rust engine initialization (native FFI / WebAssembly).
-- Vector Mushaf page rendering through QvpPageView.
-- Verified loading of atlas, page data and word sidecars using SHA-256 from VERSION.json.
-- Page 1 bootstrap and previous/next page navigation.
-- Pinch zoom, pan, and word tap highlighting.
+- Quran.ws QVP 1.0.1 native FFI / WebAssembly engine.
+- Vector Mushaf page rendering and RTL navigation across 604 pages.
+- Verified manifest, atlas, page and letter-layer downloads (SHA-256 and byte length).
+- Exact word hit testing, word and ayah identification, word/ayah highlighting.
+- Long-press range selection and selection text with citation.
+- Optional QVL letter layers and Dar al-Maʿrifa tajweed coloring.
 - Arabic RTL, responsive page stage, light/dark themes, loading and retry states.
 
-## Data integrity
-The engine package contains code, not the 604 page files. This app pins the separate data release and verifies each requested asset before decoding. The app checks the release version, page format, 604-page count, atlas count, decoded page number and availability of the Uthmani word form.
+## Engine and data compatibility
+The engine and page data are independently versioned. This app pins:
+- Engine package: `qvp_flutter 1.0.1`.
+- Page data: `qvp/v1.1.0/hafs-kfgqpc-1441`.
+- Tajweed scheme: `tajweed/v0.6.0/hafs-kfgqpc-1441/dar-al-maarifa.qtd`.
 
-The v0.9.0 ornament bundle is deliberately not loaded with engine 0.8.0: upstream documents that ornament format as requiring engine 0.13.0+. Page files are independent of ornaments.
+The 1.0 engine requires QVP format 2. It reads the word text, signs and search form directly from each page; the old `NNN.words.json` sidecars and format-1 checks are removed. Each requested `.qvp`, `.qvl` and atlas asset is verified against the immutable edition manifest before decoding or attaching. Tajweed is applied only after the page's matching letter layer has attached successfully.
 
-Current page assets are cached in memory only. Durable offline storage, full-pack download, atomic updates and recovery are planned for Phase 2. First use currently requires a network connection.
+The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verify those assets instead of downloading an older engine build into the package cache.
 
-Quran text and artwork require provenance and review. The app must not generate or silently alter displayed Quran text. See [Data and content policy](docs/DATA_AND_CONTENT.md).
-
-## Engineering documents
-- [Architecture](docs/ARCHITECTURE.md)
-- [Data and content policy](docs/DATA_AND_CONTENT.md)
-- [Implementation roadmap](docs/ROADMAP.md)
-- [Architecture decisions](docs/DECISIONS.md)
-- [QVP integration task](https://github.com/dawoodalbarakani/momken-quran/issues/1)
+## Text integrity and interpretation
+- Never synthesize, normalize, silently correct or retype Quranic text.
+- Use `wordTextStandard` for labels and copied text; the engine's `word.text` is font-encoded and is not a general-purpose label string.
+- Tafsir is not part of the QVP renderer. It requires a separately sourced, licensed and versioned tafsir dataset/API and is not represented as available in this engine milestone.
+- Verify rendered pages against an authorised printed Mushaf before release.
 
 ## Development
 
@@ -41,15 +42,15 @@ Requires Flutter 3.22+ and Dart 3.6+.
 ```bash
 bash tool/bootstrap_platforms.sh
 flutter pub get
+bash tool/prepare_qvp_web_engine.sh
+dart run sqflite_common_ffi_web:setup
 flutter analyze
 flutter test
-flutter build web
+flutter build web --wasm
 ```
 
-The web SQLite adapter is experimental upstream. Its persistence and worker behavior must pass release gates before the web build is considered production-ready.
-
 ## Status
-The first real QVP reader integration is committed. CI and six-platform runtime verification remain in progress. The app is not yet a completed or store-ready Mushaf reader.
+The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Durable offline storage, full-pack downloads, audio and tafsir remain separate work.
 
-## License
-The application source license is not yet selected. Third-party engine, Mushaf data, artwork, fonts and other assets retain their own licenses and notices.
+## Licensing
+Engine code, page data, KFGQPC artwork, tajweed schemes, fonts and the application each retain their own notices and terms. Review upstream notices before redistribution.
