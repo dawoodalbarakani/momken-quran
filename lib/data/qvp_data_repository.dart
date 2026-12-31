@@ -208,7 +208,7 @@ class QvpDataRepository {
     if (!page.attachLetters(bytes)) {
       throw FormatException('QVP engine refused the verified letter layer $name.qvl.');
     }
-    return page.hasLetters;
+    return page.hasLetters();
   }
 
   Future<QvpTajweed> loadTajweed(QvpEngine engine) async {
