@@ -98,7 +98,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       }
       if (!mounted) {
         page.dispose();
-        tajweed.dispose();
+        tajweed?.dispose();
         atlas.dispose();
         engine.dispose();
         return;
@@ -134,8 +134,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _wordHighlight = 0;
     });
 
+    QvpPage? pendingPage;
     try {
       final next = await _repository.loadPage(engine, target);
+      pendingPage = next;
       try {
         await _repository.attachLetters(next, target);
       } catch (error) {
@@ -162,8 +164,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           previous.dispose();
         });
       }
+      pendingPage = null;
       _view.fit();
     } catch (error) {
+      pendingPage?.dispose();
       if (!mounted) return;
       setState(() {
         _loadingPage = false;
