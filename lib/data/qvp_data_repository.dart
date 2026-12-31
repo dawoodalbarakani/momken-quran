@@ -212,11 +212,69 @@ class QvpDataRepository {
   }
 
   Future<QvpTajweed> loadTajweed(QvpEngine engine) async {
+    final manifestResponse = await _client.get(
+      Uri.parse('https://cdn.quran.ws/tajweed/$tajweedVersion/manifest.json'),
+    );
+    if (manifestResponse.statusCode != 200) {
+      throw StateError(
+        'Could not load Tajweed manifest (HTTP ${manifestResponse.statusCode}).',
+      );
+    }
+    final decoded = jsonDecode(utf8.decode(manifestResponse.bodyBytes));
+    if (decoded is! Map<String, dynamic> ||
+        decoded['version'] != tajweedVersion) {
+      throw const FormatException('Invalid pinned Tajweed manifest.');
+    }
+
+    final editions = decoded['editions'];
+    final editionFiles = editions is Map ? editions[mushaf] : null;
+    if (editionFiles is! List) {
+      throw FormatException('Tajweed release has no $mushaf edition.');
+    }
+    final assetPath = '$mushaf/$tajweedScheme.qtd';
+    Map? entry;
+    for (final candidate in editionFiles) {
+      if (candidate is Map && candidate['name'] == assetPath) {
+        entry = candidate;
+        break;
+      }
+    }
+    if (entry == null) {
+      throw FormatException('Tajweed manifest does not declare $assetPath.');
+    }
+    final expectedBytes = entry['bytes'];
+    final expectedDigest = entry['sha256'];
+    if (expectedBytes is! int ||
+        expectedDigest is! String ||
+        !RegExp(r'^[a-fA-F0-9]{64}
+
+  void dispose() {
+    _verifiedAssets.clear();
+    if (_ownsClient) _client.close();
+  }
+}
+).hasMatch(expectedDigest)) {
+      throw const FormatException('Invalid Tajweed asset integrity metadata.');
+    }
+
     final response = await _client.get(Uri.parse(tajweedUrl));
     if (response.statusCode != 200) {
       throw StateError('Could not download Tajweed scheme (HTTP ${response.statusCode}).');
     }
-    return engine.loadTajweed(Uint8List.fromList(response.bodyBytes));
+    final bytes = Uint8List.fromList(response.bodyBytes);
+    if (bytes.length != expectedBytes ||
+        sha256.convert(bytes).toString() != expectedDigest.toLowerCase()) {
+      throw const FormatException('Tajweed scheme integrity check failed.');
+    }
+
+    final scheme = engine.loadTajweed(bytes);
+    final edition = scheme.header['edition'];
+    final editionId = edition is Map ? edition['id'] : null;
+    if (scheme.scheme != tajweedScheme || editionId != mushaf) {
+      scheme.dispose();
+      throw const FormatException('Tajweed scheme does not match the pinned Mushaf edition.');
+    }
+    return scheme;
   }
 
   void dispose() {
