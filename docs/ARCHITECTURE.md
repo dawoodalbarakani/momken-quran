@@ -50,6 +50,13 @@ The app requests only permissions needed for its first-run data download:
 
 `tool/configure_platform_permissions.py` applies Android and macOS settings after `flutter create`. Run it through `tool/bootstrap_platforms.sh` or the platform CI jobs whenever native scaffolding is regenerated.
 
+## Android APK signing and upgrades
+- CI restores one persistent Android debug keystore from the GitHub Actions repository secret `ANDROID_DEBUG_KEYSTORE_BASE64` to `$HOME/.android/debug.keystore` before building.
+- Flutter's generated Android Gradle configuration uses the debug signing configuration for both Debug and Release unless a dedicated release signing configuration is added. Keeping this keystore stable therefore keeps both build types on the same signing certificate.
+- The keystore must be generated once and retained securely. Never commit it or publish it as an artifact. The CI job intentionally fails instead of emitting an APK signed with a disposable runner key when the secret is missing.
+- Create the keystore with alias `androiddebugkey`, store/key password `android`, then store its Base64 content as the repository Actions secret. Do not rotate or replace it after distributing installable APKs.
+- **Upgrade compatibility:** Android only permits in-place APK updates when the signing certificate and application ID match. Previously distributed CI APKs signed with an ephemeral runner key cannot be upgraded with the new persistent key; those installations require a one-time uninstall/reinstall unless the original signing keystore is recovered.
+
 ## Data lifecycle
 
 ### Native mobile and desktop
