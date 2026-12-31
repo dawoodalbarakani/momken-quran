@@ -49,6 +49,7 @@ Requires Flutter 3.44+ and Dart 3.12+ (CI follows the latest stable Flutter rele
 bash tool/bootstrap_platforms.sh
 flutter pub get
 bash tool/prepare_qvp_web_engine.sh
+python3 tool/prepare_qvp_tajweed_asset.py
 flutter analyze
 flutter test
 flutter build web --wasm
