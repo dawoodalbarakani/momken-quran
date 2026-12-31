@@ -152,9 +152,23 @@ class ReaderTodaySheet extends StatelessWidget {
 }
 
 class ReaderNavigationPanel extends StatelessWidget {
-  const ReaderNavigationPanel({super.key, required this.currentPage, required this.onSelectPage});
+  const ReaderNavigationPanel({
+    super.key,
+    required this.currentPage,
+    required this.onSelectPage,
+    required this.onAction,
+  });
   final int currentPage;
   final ValueChanged<int> onSelectPage;
+  final ValueChanged<int> onAction;
+
+  static const _panelActions = <(IconData, String)>[
+    (Icons.sticky_note_2_outlined, 'الملاحظات'),
+    (Icons.star_outline_rounded, 'مميزة بنجمة'),
+    (Icons.bookmark_border_rounded, 'الفواصل'),
+    (Icons.check_circle_outline_rounded, 'الختمة'),
+    (Icons.format_list_bulleted_rounded, 'السور'),
+  ];
 
   static const _juzStartPages = <int>[
     1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
@@ -225,6 +239,32 @@ class ReaderNavigationPanel extends StatelessWidget {
                 },
               ),
             ])),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+              child: GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
+                childAspectRatio: 2.25,
+                children: [
+                  for (var index = 0; index < _panelActions.length; index++)
+                    _NavigationPanelAction(
+                      icon: _panelActions[index].$1,
+                      label: _panelActions[index].$2,
+                      onTap: () {
+                        if (index == 4) {
+                          DefaultTabController.of(context).animateTo(0);
+                        } else {
+                          onAction(index);
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ),
           ]),
         ),
       ),
@@ -235,4 +275,43 @@ class ReaderNavigationPanel extends StatelessWidget {
 String _arabicNumber(int value) {
   const digits = '٠١٢٣٤٥٦٧٨٩';
   return value.toString().split('').map((digit) => digits[int.parse(digit)]).join();
+}
+
+
+class _NavigationPanelAction extends StatelessWidget {
+  const _NavigationPanelAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 21),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
