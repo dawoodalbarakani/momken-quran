@@ -81,10 +81,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     try {
       engine = kIsWeb ? await QvpEngine.initWeb() : QvpEngine.open();
       atlas = await _repository.loadAtlas(engine);
-      tajweed = await _repository.loadTajweed(engine);
+      try {
+        tajweed = await _repository.loadTajweed(engine);
+      } catch (error) {
+        debugPrint('Tajweed scheme unavailable: $error');
+      }
       page = await _repository.loadPage(engine, 1);
-      await _repository.attachLetters(page, 1);
-      if (_tajweedEnabled && page.hasLetters) {
+      try {
+        await _repository.attachLetters(page, 1);
+      } catch (error) {
+        debugPrint('Letter layer unavailable for page 1: $error');
+      }
+      if (_tajweedEnabled && page.hasLetters && tajweed != null) {
         _tajweedHandle = page.styleTajweed(tajweed);
       }
       if (!mounted) {
@@ -127,7 +135,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
     try {
       final next = await _repository.loadPage(engine, target);
-      await _repository.attachLetters(next, target);
+      try {
+        await _repository.attachLetters(next, target);
+      } catch (error) {
+        debugPrint('Letter layer unavailable for page $target: $error');
+      }
       final scheme = _tajweed;
       if (_tajweedEnabled && scheme != null && next.hasLetters) {
         _tajweedHandle = next.styleTajweed(scheme);
