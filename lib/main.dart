@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
+import 'package:momken_quran/data/reader_preferences.dart';
+import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
@@ -12,8 +14,28 @@ void main() {
   runApp(const MomkenQuranApp());
 }
 
-class MomkenQuranApp extends StatelessWidget {
+class MomkenQuranApp extends StatefulWidget {
   const MomkenQuranApp({super.key});
+
+  @override
+  State<MomkenQuranApp> createState() => _MomkenQuranAppState();
+}
+
+class _MomkenQuranAppState extends State<MomkenQuranApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    ReaderPreferences.loadThemeMode().then((mode) {
+      if (mounted) setState(() => _themeMode = mode);
+    });
+  }
+
+  void _setThemeMode(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+    unawaited(ReaderPreferences.saveThemeMode(mode));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +57,24 @@ class MomkenQuranApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      themeMode: ThemeMode.system,
-      home: const MushafReaderScreen(),
+      themeMode: _themeMode,
+      home: MushafReaderScreen(
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
+      ),
     );
   }
 }
 
 class MushafReaderScreen extends StatefulWidget {
-  const MushafReaderScreen({super.key});
+  const MushafReaderScreen({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
@@ -72,6 +104,88 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   List<int> _selectedWords = const [];
   bool _tajweedEnabled = true;
   Offset? _lastPageTap;
+  bool _controlsVisible = false;
+  Timer? _controlsTimer;
+
+  void _revealControls() {
+    if (!mounted) return;
+    if (!_controlsVisible) setState(() => _controlsVisible = true);
+    _controlsTimer?.cancel();
+    _controlsTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _controlsVisible = false);
+    });
+  }
+
+  void _hideControls() {
+    _controlsTimer?.cancel();
+    if (mounted && _controlsVisible) setState(() => _controlsVisible = false);
+  }
+
+  Future<void> _openSettings() async {
+    _revealControls();
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ReaderSettingsScreen(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+      ),
+    ));
+  }
+
+  Future<void> _openSearch() async {
+    _revealControls();
+    final target = await Navigator.of(context).push<int>(MaterialPageRoute<int>(
+      builder: (_) => const ReaderSearchScreen(),
+    ));
+    if (target != null) await _loadPage(target);
+  }
+
+  Future<void> _openNavigation() async {
+    _revealControls();
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'إغلاق الفهرس',
+      barrierColor: Colors.black54,
+      pageBuilder: (context, animation, secondaryAnimation) => Align(
+        alignment: Alignment.centerRight,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
+          child: ReaderNavigationPanel(
+            currentPage: _pageNumber,
+            onSelectPage: (page) => unawaited(_loadPage(page)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openToday() async {
+    _revealControls();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => ReaderTodaySheet(
+        currentPage: _pageNumber,
+        onContinue: () => Navigator.pop(context),
+      ),
+    );
+  }
+
+  void _onBottomNavigation(int index) {
+    _revealControls();
+    switch (index) {
+      case 0:
+        _showMessage('الملاحظات: سيتم ربطها بقاعدة الملاحظات المحلية.');
+      case 1:
+        _showMessage('المفضلة: أضف آية إلى المفضلة من قائمة الآية.');
+      case 2:
+        _openNavigation();
+      case 3:
+        _openToday();
+      case 4:
+        _openNavigation();
+    }
+  }
 
   @override
   void initState() {
@@ -207,6 +321,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     _tajweed?.dispose();
     _atlas?.dispose();
     _engine?.dispose();
+    _controlsTimer?.cancel();
     _view.dispose();
     _repository.dispose();
     super.dispose();
