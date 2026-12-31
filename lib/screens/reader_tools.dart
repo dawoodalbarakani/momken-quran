@@ -251,16 +251,18 @@ class ReaderNavigationPanel extends StatelessWidget {
                 childAspectRatio: 2.25,
                 children: [
                   for (var index = 0; index < _panelActions.length; index++)
-                    _NavigationPanelAction(
-                      icon: _panelActions[index].$1,
-                      label: _panelActions[index].$2,
-                      onTap: () {
-                        if (index == 4) {
-                          DefaultTabController.of(context).animateTo(0);
-                        } else {
-                          onAction(index);
-                        }
-                      },
+                    Builder(
+                      builder: (actionContext) => _NavigationPanelAction(
+                        icon: _panelActions[index].$1,
+                        label: _panelActions[index].$2,
+                        onTap: () {
+                          if (index == 4) {
+                            DefaultTabController.of(actionContext).animateTo(0);
+                          } else {
+                            onAction(index);
+                          }
+                        },
+                      ),
                     ),
                 ],
               ),
