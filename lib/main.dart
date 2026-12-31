@@ -84,7 +84,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       tajweed = await _repository.loadTajweed(engine);
       page = await _repository.loadPage(engine, 1);
       await _repository.attachLetters(page, 1);
-      if (_tajweedEnabled) _tajweedHandle = page.styleTajweed(tajweed);
+      if (_tajweedEnabled && page.hasLetters) {
+        _tajweedHandle = page.styleTajweed(tajweed);
+      }
       if (!mounted) {
         page.dispose();
         tajweed.dispose();
@@ -127,7 +129,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       final next = await _repository.loadPage(engine, target);
       await _repository.attachLetters(next, target);
       final scheme = _tajweed;
-      if (_tajweedEnabled && scheme != null) {
+      if (_tajweedEnabled && scheme != null && next.hasLetters) {
         _tajweedHandle = next.styleTajweed(scheme);
       }
       if (!mounted) {
