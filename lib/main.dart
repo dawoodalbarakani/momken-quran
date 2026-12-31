@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
+import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
@@ -48,7 +49,12 @@ class MushafReaderScreen extends StatefulWidget {
 }
 
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
-  final _repository = QvpDataRepository();
+  late final _repository = QvpDataRepository(
+    onDownloadProgress: (received, total) {
+      if (!mounted || total <= 0) return;
+      setState(() => _downloadProgress = (received / total).clamp(0.0, 1.0));
+    },
+  );
   final _view = QvpViewController();
 
   QvpEngine? _engine;
@@ -58,6 +64,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Object? _error;
 
   bool _initializing = true;
+  double? _downloadProgress;
   bool _loadingPage = false;
   int _pageNumber = 1;
   int _wordHighlight = 0;
@@ -352,7 +359,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         }
       }
     }
-    final ayahText = page.text('${word.surah}:${word.ayah}');
+    final ayahText = await quranAyahText(word.surah, word.ayah) ??
+        page.text('${word.surah}:${word.ayah}');
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -402,7 +410,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         layer: QvpLayer.selection,
       ),
     );
-    final ayahText = page.text('$surah:$ayah');
+    final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -513,9 +521,50 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
+              final query = controller.text.trim();
               Navigator.pop(context);
-              _showMessage('سيتم تفعيل البحث النصي في مرحلة لاحقة');
+              if (query.isEmpty) return;
+              try {
+                final results = await searchQuranText(query);
+                if (!mounted) return;
+                if (results.isEmpty) {
+                  _showMessage('لم يتم العثور على نتائج');
+                  return;
+                }
+                await showDialog<void>(
+                  context: context,
+                  builder: (context) => Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: AlertDialog(
+                      title: Text('نتائج البحث (${results.length})'),
+                      content: SizedBox(
+                        width: 520,
+                        height: 420,
+                        child: ListView.separated(
+                          itemCount: results.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final item = results[index];
+                            final pageNumber = item['page'] as int;
+                            final ayahKey = item['ayah'] as String?;
+                            return ListTile(
+                              title: Text(item['text'] as String),
+                              subtitle: Text('الآية ${ayahKey ?? 'غير مرقمة'} • الصفحة $pageNumber'),
+                              onTap: () {
+                                Navigator.pop(context);
+                                unawaited(_loadPage(pageNumber));
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              } catch (error) {
+                if (mounted) _showMessage('تعذر البحث في النص المحلي: $error');
+              }
             },
             child: const Text('بحث'),
           ),
@@ -527,11 +576,37 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 }
 
 class _LoadingState extends StatelessWidget {
-  const _LoadingState();
+  const _LoadingState({this.progress});
+
+  final double? progress;
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: CircularProgressIndicator(),
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 20),
+                const Text('تجهيز بيانات المصحف للاستخدام دون إنترنت'),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: progress),
+                if (progress != null) ...[
+                  const SizedBox(height: 8),
+                  Text('${(progress! * 100).round()}%'),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'يتم تنزيل الصفحات كاملة لأول مرة من إصدار Quran.ws الرسمي.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
       );
 }
 
