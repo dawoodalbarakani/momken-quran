@@ -94,7 +94,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       } catch (error) {
         debugPrint('Letter layer unavailable for page 1: $error');
       }
-      if (_tajweedEnabled && page.hasLetters && tajweed != null) {
+      if (_tajweedEnabled && page.hasLetters() && tajweed != null) {
         _tajweedHandle = page.styleTajweed(tajweed);
       }
       if (!mounted) {
@@ -146,7 +146,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         debugPrint('Letter layer unavailable for page $target: $error');
       }
       final scheme = _tajweed;
-      if (_tajweedEnabled && scheme != null && next.hasLetters) {
+      if (_tajweedEnabled && scheme != null && next.hasLetters()) {
         _tajweedHandle = next.styleTajweed(scheme);
       }
       if (!mounted) {
@@ -297,7 +297,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   void _toggleTajweed() {
     final page = _page;
     final scheme = _tajweed;
-    if (page == null || scheme == null || !page.hasLetters) {
+    if (page == null || scheme == null || !page.hasLetters()) {
       _showMessage('بيانات التجويد غير متاحة لهذه الصفحة');
       return;
     }
@@ -316,7 +316,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     final page = _page;
     final point = _lastPageTap;
     _lastPageTap = null;
-    if (page != null && point != null && page.hasLetters) {
+    if (page != null && point != null && page.hasLetters()) {
       final letterHit = page.hitTestLetterView(point.dx, point.dy);
       if (letterHit != null &&
           letterHit.isExact &&
