@@ -32,15 +32,22 @@ Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Qu
 | Web | await QvpEngine.initWeb() with the matching package JS/WASM assets |
 
 ## Data lifecycle
-1. Fetch the pinned edition manifest over HTTPS.
-2. Validate edition id, release version, page format and page count.
-3. Fetch atlas and requested page; verify exact byte count and SHA-256.
-4. Decode the page and verify the requested page number.
-5. If the edition manifest lists the matching QVL layer, fetch, verify and attach it before showing letter/tajweed features; otherwise keep page rendering available and disable letter-dependent features.
-6. Load the pinned QTD scheme and apply styles only to pages with an attached letter layer.
-7. Cache verified bytes in memory for the running session.
 
-**Current limitation:** durable offline storage, full-pack download, atomic activation and rollback are not yet implemented. First use requires a network connection. The separate QTD scheme is checked against the edition-specific Tajweed manifest and its embedded edition id before loading.
+### Native mobile and desktop
+1. On first use, download `quran-engine-pages-hafs-kfgqpc-1441.tar.gz` from the canonical GitHub release `data-v1.1.0`; do not contact `cdn.quran.ws`.
+2. Verify the fixed archive size (54,040,091 bytes) and SHA-256 before extraction.
+3. Extract to a temporary staging directory. Validate `VERSION.json`, edition id, QVP format 2, page count and every declared file SHA-256.
+4. Verify all 604 root-level `.qvp` pages and `atlas.qva`; activate the staged versioned directory only after all checks pass. Keep the previous complete pack until activation succeeds.
+5. Load the atlas and requested page from the app-support directory. Verify each loaded asset against `VERSION.json` before decoding; no page CDN request is made.
+6. Use `quran_text 0.1.0`'s bundled Hafs dataset for local text lookup and search.
+7. Bundle the Dar al-Maʿrifa QTD scheme from the pinned `@quran.ws/tajweed-schemes` npm release at build time, verify its SHA-256 and embedded Mushaf id, and load it from Flutter assets.
+
+### Web
+1. Fetch the immutable Quran.ws CDN manifest and individual atlas/page assets over HTTPS.
+2. Verify each asset's byte length and SHA-256 before decoding.
+3. Do not download the opaque full-pack bundle: it is Brotli-compressed, and browsers do not expose a Brotli decoder for this archive format.
+
+**First-run requirement:** native installs need an internet connection and at least 54,040,091 bytes of temporary download space plus extracted storage. After the verified pack is installed, the page renderer and text search work from local data. The published page archive does not contain a complete 604-file QVL set; letter-level hit testing and tajweed coloring are available only where a matching verified QVL layer exists.
 
 ## SQLite user-state schema
 - bookmarks: id, surah_number, ayah_number, page_number, label, created_at.
