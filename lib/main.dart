@@ -331,82 +331,116 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFF8F1E3);
+    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFFFFCF1);
     final ink = isDark ? const Color(0xFFECE7DC) : const Color(0xFF176B45);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: paper,
         body: SafeArea(
-          child: Column(
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              _ReaderToolbar(
-                ink: ink,
-                onSettings: () => _showMessage('إعدادات المصحف'),
-                onCalendar: () => _showMessage('الفهرس والتقويم'),
-                onSearch: () => _showSearch(),
-                onMenu: () => _showMessage('قائمة السور والأجزاء'),
-                onTajweed: _toggleTajweed,
-                tajweedEnabled: _tajweedEnabled,
-                onCopySelection: _copySelection,
-                hasSelection: _selectedWords.isNotEmpty,
-              ),
-              Expanded(
-                child: _initializing
-                      ? _LoadingState(progress: _downloadProgress)
-                      : _error != null
-                          ? _ErrorState(error: _error!, onRetry: _retry)
-                          : page == null
-                              ? _LoadingState(progress: _downloadProgress)
-                              : Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Listener(
-                                      onPointerUp: (event) {
-                                        _lastPageTap = event.localPosition;
-                                      },
-                                      child: QvpPageView(
-                                      page: page,
-                                      labelLanguage: QvpLanguage.arabic,
-                                      onSwipe: (pages) => unawaited(_loadPage(_pageNumber + pages)),
-                                      onSelectionChanged: (words) {
-                                        if (!mounted) return;
-                                        setState(() => _selectedWords = words);
-                                      },
-                                      onWordTap: (word, hit) => _handleWordTap(word),
-                                      controller: _view,
-                                      layout: const QvpViewLayout(
-                                        padTop: 0,
-                                        padBottom: 0,
-                                        padSide: 0,
-                                      ),
-                                      paper: paper,
-                                      defaultInk: isDark
-                                          ? const Color(0xFFECE7DC)
-                                          : const Color(0xFF24201B),
-                                      onDecorationTap: (decoration, hit) {
-                                        if (decoration.surah > 0 && decoration.ayah > 0) {
-                                          unawaited(_showAyahDetails(decoration.surah, decoration.ayah));
-                                        }
-                                      },
-                                      ),
-                                    ),
-                                    if (_loadingPage)
-                                      const Positioned(
-                                        top: 0,
-                                        left: 0,
-                                        right: 0,
-                                        child: LinearProgressIndicator(minHeight: 2),
-                                      ),
-                                  ],
-                                ),
+              if (_initializing)
+                _LoadingState(progress: _downloadProgress)
+              else if (_error != null)
+                _ErrorState(error: _error!, onRetry: _retry)
+              else if (page == null)
+                _LoadingState(progress: _downloadProgress)
+              else
+                Listener(
+                  onPointerUp: (event) {
+                    _lastPageTap = event.localPosition;
+                    _revealControls();
+                  },
+                  child: QvpPageView(
+                    page: page,
+                    labelLanguage: QvpLanguage.arabic,
+                    onSwipe: (pages) => unawaited(_loadPage(_pageNumber + pages)),
+                    onSelectionChanged: (words) {
+                      if (!mounted) return;
+                      setState(() => _selectedWords = words);
+                    },
+                    onWordTap: (word, hit) => _handleWordTap(word),
+                    controller: _view,
+                    layout: const QvpViewLayout(
+                      padTop: 0,
+                      padBottom: 0,
+                      padSide: 0,
+                    ),
+                    paper: paper,
+                    defaultInk: isDark
+                        ? const Color(0xFFECE7DC)
+                        : const Color(0xFF24201B),
+                    onDecorationTap: (decoration, hit) {
+                      if (decoration.surah > 0 && decoration.ayah > 0) {
+                        unawaited(_showAyahDetails(decoration.surah, decoration.ayah));
+                      }
+                    },
+                  ),
                 ),
-              _ReaderControls(
-                ink: ink,
-                paper: paper,
-                pageNumber: _pageNumber,
-                onPageChanged: (value) => unawaited(_loadPage(value.round())),
-                onPlay: () => _showMessage('تشغيل التلاوة الصوتية قيد الإعداد'),
+              if (_loadingPage)
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Material(
+                      color: paper.withValues(alpha: isDark ? .96 : .94),
+                      elevation: 2,
+                      child: _ReaderToolbar(
+                        ink: ink,
+                        onSettings: _openSettings,
+                        onCalendar: _openToday,
+                        onSearch: _openSearch,
+                        onMenu: _openNavigation,
+                        onTajweed: _toggleTajweed,
+                        tajweedEnabled: _tajweedEnabled,
+                        onCopySelection: _copySelection,
+                        hasSelection: _selectedWords.isNotEmpty,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Material(
+                      color: paper.withValues(alpha: isDark ? .97 : .96),
+                      elevation: 3,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ReaderControls(
+                            ink: ink,
+                            paper: paper,
+                            pageNumber: _pageNumber,
+                            onPageChanged: (value) => unawaited(_loadPage(value.round())),
+                            onPlay: () => _showMessage('تشغيل التلاوة الصوتية قيد الإعداد'),
+                          ),
+                          _ReaderBottomNavigation(onTap: _onBottomNavigation),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
