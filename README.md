@@ -8,7 +8,7 @@
 - Official `qvp_flutter 1.0.1`, pinned exactly.
 - Immutable page-data release `v1.1.0`, edition `hafs-kfgqpc-1441`, QVP format 2.
 - Tajweed scheme release `v0.6.0`, Dar al-Maʿrifa edition.
-- SQLite for local user state; durable offline page-pack management is a separate phase.
+- SQLite user-state persistence and durable offline page-pack management are a separate phase.
 
 ## Current implementation
 - Quran.ws QVP 1.0.1 native FFI / WebAssembly engine.
@@ -43,7 +43,6 @@ Requires Flutter 3.44+ and Dart 3.12+ (CI follows the latest stable Flutter rele
 bash tool/bootstrap_platforms.sh
 flutter pub get
 bash tool/prepare_qvp_web_engine.sh
-dart run sqflite_common_ffi_web:setup
 flutter analyze
 flutter test
 flutter build web --wasm
