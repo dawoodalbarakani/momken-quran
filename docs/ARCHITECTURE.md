@@ -31,6 +31,16 @@ Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Qu
 | Android / iOS / macOS / Windows / Linux | QvpEngine.open() native FFI |
 | Web | await QvpEngine.initWeb() with the matching package JS/WASM assets |
 
+## Platform permissions and storage
+The app requests only permissions needed for its first-run data download:
+- **Android:** declare `android.permission.INTERNET` in the generated main manifest. The app stores the verified QVP pack under the application-support directory; it does not request broad external-storage access, media, camera, location or notification permissions.
+- **iOS:** HTTPS networking and the app sandbox require no user-facing privacy permission prompt. The app-support directory is available inside the app container; no photo, location, microphone or tracking usage descriptions are added.
+- **macOS:** enable `com.apple.security.network.client` in both Debug and Release entitlements so sandboxed builds can download the initial data pack. App-container storage needs no user-selected-files entitlement.
+- **Windows Win32 and Linux desktop:** normal unpackaged desktop builds need no runtime permission prompt for HTTPS or app-private application-support storage. If later distributed as MSIX or Flatpak, the packaging manifest must explicitly grant its network capability; do not grant broad filesystem access for the QVP cache.
+- **Web:** browser-managed HTTPS access; no native permissions.
+
+`tool/configure_platform_permissions.py` applies Android and macOS settings after `flutter create`. Run it through `tool/bootstrap_platforms.sh` or the platform CI jobs whenever native scaffolding is regenerated.
+
 ## Data lifecycle
 
 ### Native mobile and desktop
