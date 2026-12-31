@@ -238,11 +238,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               ),
               Expanded(
                 child: _initializing
-                      ? const _LoadingState()
+                      ? _LoadingState(progress: _downloadProgress)
                       : _error != null
                           ? _ErrorState(error: _error!, onRetry: _retry)
                           : page == null
-                              ? const _LoadingState()
+                              ? _LoadingState(progress: _downloadProgress)
                               : Stack(
                                   fit: StackFit.expand,
                                   children: [
