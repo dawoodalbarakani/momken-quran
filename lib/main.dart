@@ -394,8 +394,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                   final down = _pointerDownPosition;
                   _pointerDownPosition = null;
                   if (_page != null) _lastPageTap = event.localPosition;
-                  if ((_page != null || _initializing) &&
-                      down != null &&
+                  if (down != null &&
                       (event.position - down).distance < 12) {
                     _toggleControls();
                   }
