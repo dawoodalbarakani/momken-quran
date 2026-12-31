@@ -7,14 +7,14 @@ void main() {
   testWidgets('reader chrome is hidden until a tap and auto-hides after inactivity', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
-    final top = tester.widget<AnimatedOpacity>(
-      find.byKey(const ValueKey('reader-top-controls')),
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
     );
-    final bottom = tester.widget<AnimatedOpacity>(
-      find.byKey(const ValueKey('reader-bottom-controls')),
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
     );
-    expect(top.opacity, 0);
-    expect(bottom.opacity, 0);
 
     await tester.tapAt(const Offset(180, 350));
     await tester.pump(const Duration(milliseconds: 200));
@@ -40,7 +40,7 @@ void main() {
     );
   });
 
-  testWidgets('app remains Arabic RTL and exposes the Mushaf settings and navigation', (tester) async {
+  testWidgets('app remains Arabic RTL and has full-screen reader overlays', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
@@ -51,7 +51,6 @@ void main() {
     expect(find.byKey(const ValueKey('reader-top-controls')), findsOneWidget);
     expect(find.byKey(const ValueKey('reader-bottom-controls')), findsOneWidget);
   });
-}
 
   testWidgets('settings allows the reader theme to be changed', (tester) async {
     var selected = ThemeMode.system;
