@@ -87,6 +87,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (_tajweedEnabled) _tajweedHandle = page.styleTajweed(tajweed);
       if (!mounted) {
         page.dispose();
+        tajweed.dispose();
         atlas.dispose();
         engine.dispose();
         return;
