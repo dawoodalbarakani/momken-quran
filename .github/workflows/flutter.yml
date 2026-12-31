@@ -30,6 +30,8 @@ jobs:
         run: flutter pub get
       - name: Verify pinned QVP web engine assets
         run: bash tool/prepare_qvp_web_engine.sh
+      - name: Prepare native offline Tajweed scheme
+        run: python3 tool/prepare_qvp_tajweed_asset.py
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
