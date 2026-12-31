@@ -63,6 +63,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _wordHighlight = 0;
   int _tajweedHandle = 0;
   bool _tajweedEnabled = true;
+  Offset? _lastPageTap;
 
   @override
   void initState() {
@@ -230,14 +231,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                               : Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    QvpPageView(
+                                    Listener(
+                                      onPointerUp: (event) {
+                                        _lastPageTap = event.localPosition;
+                                      },
+                                      child: QvpPageView(
                                       page: page,
                                       labelLanguage: QvpLanguage.arabic,
                                       onSwipe: (pages) => unawaited(_loadPage(_pageNumber + pages)),
                                       onSelectionChanged: (words) {
                                         if (words.isNotEmpty) _showSelection();
                                       },
-                                      onWordTap: (word, hit) => _showWordDetails(word),
+                                      onWordTap: (word, hit) => _handleWordTap(word),
                                       controller: _view,
                                       layout: const QvpViewLayout(
                                         padTop: 0,
@@ -249,6 +254,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                           ? const Color(0xFFECE7DC)
                                           : const Color(0xFF24201B),
                                       onDecorationTap: (decoration, hit) {},
+                                      ),
                                     ),
                                     if (_loadingPage)
                                       const Positioned(
@@ -291,6 +297,84 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _tajweedHandle = 0;
       }
     });
+  }
+
+  void _handleWordTap(QvpWordInfo word) {
+    final page = _page;
+    final point = _lastPageTap;
+    _lastPageTap = null;
+    if (page != null && point != null && page.hasLetters) {
+      final letterHit = page.hitTestLetterView(point.dx, point.dy);
+      if (letterHit != null &&
+          letterHit.isExact &&
+          letterHit.word == word.index &&
+          letterHit.letter >= 0) {
+        unawaited(_showLetterDetails(word, letterHit));
+        return;
+      }
+    }
+    unawaited(_showWordDetails(word));
+  }
+
+  Future<void> _showLetterDetails(
+    QvpWordInfo word,
+    QvpLetterHit hit,
+  ) async {
+    final page = _page;
+    if (page == null) return;
+    final letter = page.letter(word.index, hit.letter);
+    if (letter == null) {
+      await _showWordDetails(word);
+      return;
+    }
+    final scheme = _tajweed;
+    final classIndex = scheme != null && hit.at >= 0
+        ? page.tajweedClassAt(scheme, word.index, hit.at)
+        : null;
+    QvpTajweedClass? rule;
+    if (classIndex != null && scheme != null) {
+      for (final item in scheme.classes) {
+        if (item.index == classIndex) {
+          rule = item;
+          break;
+        }
+      }
+    }
+    final ayahText = page.text('${word.surah}:${word.ayah}');
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('الحرف المحدد • ${word.surah}:${word.ayah}',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 12),
+              SelectableText(letter.text,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.displaySmall),
+              const SizedBox(height: 8),
+              Text(
+                rule == null
+                    ? 'لم يُسند حكم تجويد لهذا الحرف في المخطط الحالي'
+                    : 'حكم التجويد: ${rule.label['ar'] ?? rule.label['en'] ?? rule.id}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              SelectableText(ayahText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _showWordDetails(QvpWordInfo word) async {
