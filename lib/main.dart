@@ -61,7 +61,8 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
       home: MushafReaderScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
-      );
+      ),
+    );
   }
 }
 
