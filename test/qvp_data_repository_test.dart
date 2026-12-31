@@ -30,6 +30,42 @@ void main() {
         ],
       };
 
+  test('accepts the offline VERSION.json digest map', () {
+    final manifest = QvpDataManifest.fromVersionJson({
+      'version': '1.1.0',
+      'mushaf': 'hafs-kfgqpc-1441',
+      'format_version': 2,
+      'pages': 604,
+      'files': {'001.qvp': sampleDigest},
+    });
+    expect(manifest.version, 'v1.1.0');
+    expect(manifest.hasAsset('001.qvp'), isTrue);
+    expect(() => manifest.verifyAsset('001.qvp', sampleBytes), returnsNormally);
+  });
+
+  test('rejects offline path traversal and a wrong edition', () {
+    final invalidPath = {
+      'version': '1.1.0',
+      'mushaf': 'hafs-kfgqpc-1441',
+      'format_version': 2,
+      'pages': 604,
+      'files': {'../outside.qvp': sampleDigest},
+    };
+    expect(
+      () => QvpDataManifest.fromVersionJson(invalidPath),
+      throwsFormatException,
+    );
+    final invalidEdition = {
+      ...invalidPath,
+      'mushaf': 'hafs-kfgqpc-1405',
+      'files': {'001.qvp': sampleDigest},
+    };
+    expect(
+      () => QvpDataManifest.fromVersionJson(invalidEdition),
+      throwsFormatException,
+    );
+  });
+
   test('accepts the pinned QVP format 2 edition manifest', () {
     final manifest = QvpDataManifest.fromJson(manifestJson());
     expect(manifest.version, 'v1.1.0');
