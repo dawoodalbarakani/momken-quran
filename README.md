@@ -8,7 +8,8 @@
 - Official `qvp_flutter 1.0.1`, pinned exactly.
 - Immutable page-data release `v1.1.0`, edition `hafs-kfgqpc-1441`, QVP format 2.
 - Tajweed scheme release `v0.6.0`, Dar al-Maʿrifa edition.
-- SQLite user-state persistence and durable offline page-pack management are a separate phase.
+- Native mobile/desktop full-pack download and local offline page storage; Web uses its separate CDN strategy.
+- Bundled Hafs text/search via `quran_text 0.1.0`.
 
 ## Current implementation
 - Quran.ws QVP 1.0.1 native FFI / WebAssembly engine.
