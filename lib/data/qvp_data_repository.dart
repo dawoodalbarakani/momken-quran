@@ -250,7 +250,12 @@ class QvpDataRepository {
     if (expectedBytes is! int ||
         expectedDigest is! String ||
         expectedDigest.length != 64 ||
-        int.tryParse(expectedDigest, radix: 16) == null) {
+        !expectedDigest.codeUnits.every(
+          (unit) =>
+              (unit >= 48 && unit <= 57) ||
+              (unit >= 65 && unit <= 70) ||
+              (unit >= 97 && unit <= 102),
+        )) {
       throw const FormatException('Invalid Tajweed asset integrity metadata.');
     }
 
