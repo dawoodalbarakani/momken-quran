@@ -432,7 +432,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       final savedPage = await ReaderLibraryStore.lastPage();
       page = await _repository.loadPage(engine, savedPage);
       try {
-        await _repository.attachLetters(page, 1);
+        await _repository.attachLetters(page, savedPage);
       } catch (error) {
         debugPrint('Letter layer unavailable for page 1: $error');
       }
