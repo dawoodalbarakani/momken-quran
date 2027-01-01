@@ -369,11 +369,21 @@ void main() {
         onQvpSettingsChanged: (value) => settings = value,
       ),
     ));
+    await tester.scrollUntilVisible(
+      find.text('الوضع الفاتح'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('الوضع الفاتح'));
     expect(themeMode, ThemeMode.light);
     expect(settings.pageAppearance, 'auto');
 
-    await tester.ensureVisible(find.byKey(const ValueKey('qvp-page-appearance')));
+    await tester.scrollUntilVisible(
+      find.text('مظهر صفحة المصحف'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
     await tester.pumpAndSettle();
