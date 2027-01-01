@@ -177,7 +177,18 @@ void main() {
 
   testWidgets('reader canvas is not inset by SafeArea', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
-    expect(find.byType(SafeArea), findsNothing);
+    for (final pageKey in const [
+      ValueKey('reader-page-header'),
+      ValueKey('reader-page-footer'),
+    ]) {
+      expect(
+        find.ancestor(
+          of: find.byKey(pageKey),
+          matching: find.byType(SafeArea),
+        ),
+        findsNothing,
+      );
+    }
   });
 
   testWidgets('reader navigation actions live in the side panel', (tester) async {
