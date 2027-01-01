@@ -13,7 +13,7 @@ class KhatmaPlan {
   final DateTime startedAt;
   final Set<int> pagesRead;
 
-  int get pagesPerDay => (604 / durationDays).ceil();
+  double get pagesPerDay => 604 / durationDays;
   int get pagesRemaining => 604 - pagesRead.length;
   double get completion => pagesRead.length / 604;
   DateTime get endsAt => DateTime(startedAt.year, startedAt.month, startedAt.day)
@@ -91,7 +91,8 @@ class ReadingPlanStore {
     await preferences.setString(_historyKey, jsonEncode(history));
 
     final plan = await activePlan();
-    if (plan == null || plan.dayNumberAt(timestamp) < 1) return;
+    final planDay = plan?.dayNumberAt(timestamp);
+    if (plan == null || planDay == null || planDay < 1 || planDay > plan.durationDays) return;
     final updated = KhatmaPlan(
       durationDays: plan.durationDays,
       startedAt: plan.startedAt,
