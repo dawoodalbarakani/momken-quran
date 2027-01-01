@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# qvp_flutter 1.0.1 ships its matching JavaScript and WebAssembly runtime.
+# qvp_flutter 1.0.2 ships its matching JavaScript and WebAssembly runtime.
 # Verify the package assets instead of downloading a potentially mismatched engine.
-readonly QVP_VERSION="1.0.1"
+readonly QVP_VERSION="1.0.2"
 readonly PACKAGE_ROOT="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
 
 package_pubspec="$(find "$PACKAGE_ROOT" -type f -path "*/qvp_flutter-$QVP_VERSION/pubspec.yaml" -print -quit)"

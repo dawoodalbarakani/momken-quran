@@ -7,7 +7,7 @@ COPY . .
 
 RUN flutter create --project-name momken_quran --platforms=web --no-pub .
 RUN flutter pub get
-# Verify the qvp_flutter 1.0.1 web engine assets shipped by the package.
+# Verify the qvp_flutter 1.0.2 web engine assets shipped by the package.
 RUN bash tool/prepare_qvp_web_engine.sh
 RUN flutter build web --release --wasm
 

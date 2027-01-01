@@ -32,6 +32,7 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
   bool _oledBlack = false;
   double _warmth = 0;
   double _dim = 0;
+  QvpReaderSettings _qvpSettings = const QvpReaderSettings();
 
   @override
   void initState() {
@@ -44,10 +45,13 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
     });
     ReaderPreferences.loadWarmth().then((value) { if (mounted) setState(() => _warmth = value); });
     ReaderPreferences.loadDim().then((value) { if (mounted) setState(() => _dim = value); });
+    ReaderPreferences.loadQvpSettings().then((value) { if (mounted) setState(() => _qvpSettings = value); });
   }
 
   void _setWarmth(double value) { setState(() => _warmth = value.clamp(0.0, 1.0)); unawaited(ReaderPreferences.saveWarmth(_warmth)); }
   void _setDim(double value) { setState(() => _dim = value.clamp(0.0, .35)); unawaited(ReaderPreferences.saveDim(_dim)); }
+
+  void _setQvpSettings(QvpReaderSettings value) { setState(() => _qvpSettings = value); unawaited(ReaderPreferences.saveQvpSettings(value)); }
 
   void _setOledBlack(bool enabled) {
     setState(() => _oledBlack = enabled);
@@ -79,10 +83,18 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
         onWarmthChanged: _setWarmth,
         dim: _dim,
         onDimChanged: _setDim,
+        qvpSettings: _qvpSettings,
+        onQvpSettingsChanged: _setQvpSettings,
       ),
     );
   }
 }
+
+QvpZoomMode _qvpZoomMode(String value) => switch (value) {
+  'continuous' => QvpZoomMode.continuous,
+  'magnify' => QvpZoomMode.magnify,
+  _ => QvpZoomMode.stepped,
+};
 
 class MushafReaderScreen extends StatefulWidget {
   const MushafReaderScreen({
@@ -95,6 +107,8 @@ class MushafReaderScreen extends StatefulWidget {
     required this.onWarmthChanged,
     required this.dim,
     required this.onDimChanged,
+    required this.qvpSettings,
+    required this.onQvpSettingsChanged,
   });
 
   final ThemeMode themeMode;
@@ -105,6 +119,8 @@ class MushafReaderScreen extends StatefulWidget {
   final ValueChanged<double> onWarmthChanged;
   final double dim;
   final ValueChanged<double> onDimChanged;
+  final QvpReaderSettings qvpSettings;
+  final ValueChanged<QvpReaderSettings> onQvpSettingsChanged;
 
   @override
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
@@ -151,6 +167,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     },
   );
   final _view = QvpViewController();
+  final _qvpViewKey = GlobalKey<QvpPageViewState>();
 
   QvpEngine? _engine;
   QvpAtlas? _atlas;
@@ -164,7 +181,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _pageNumber = 1;
   int _wordHighlight = 0;
   int _tajweedHandle = 0;
-  bool _tajweedEnabled = true;
+  late bool _tajweedEnabled;
   int? _selectedSurah;
   int? _selectedAyah;
   String _maskMode = 'hide';
@@ -181,6 +198,21 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _juzNumber = 1;
   List<QvpDivision> _divisions = const [];
 
+  @override
+  void didUpdateWidget(covariant MushafReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.qvpSettings.tajweedEnabled != widget.qvpSettings.tajweedEnabled) {
+      _tajweedEnabled = widget.qvpSettings.tajweedEnabled;
+      final page = _page;
+      if (_tajweedEnabled) {
+        final scheme = _tajweed;
+        if (page != null && scheme != null && page.hasLetters()) _tajweedHandle = page.styleTajweed(scheme);
+      } else if (page != null && _tajweedHandle != 0) {
+        page.removeStyle(_tajweedHandle);
+        _tajweedHandle = 0;
+      }
+    }
+  }
   void _scheduleControlsHide() {
     _controlsTimer?.cancel();
     _controlsTimer = Timer(const Duration(seconds: 4), () {
@@ -291,6 +323,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           onWarmthChanged: widget.onWarmthChanged,
           dim: widget.dim,
           onDimChanged: widget.onDimChanged,
+          qvpSettings: widget.qvpSettings,
+          onQvpSettingsChanged: widget.onQvpSettingsChanged,
         ),
       ),
     );
@@ -535,6 +569,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   @override
   void initState() {
     super.initState();
+    _tajweedEnabled = widget.qvpSettings.tajweedEnabled;
     if (kIsWeb) {
       unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     } else if (defaultTargetPlatform == TargetPlatform.android) {
@@ -701,6 +736,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final view = _qvpViewKey.currentState;
+      final mode = _qvpZoomMode(widget.qvpSettings.zoomMode);
+      if (mounted && view != null && view.zoom.mode != mode) view.setZoomMode(mode);
+    });
     final page = _page;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final paper = isDark ? const Color(0xFF171C18) : const Color(0xFFF7F5F0);
@@ -729,11 +769,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         : page == null
                             ? _LoadingState(progress: _downloadProgress)
                             : QvpPageView(
+                                key: _qvpViewKey,
                                 page: page,
                                 labelLanguage: QvpLanguage.arabic,
                                 onSwipe: (pages) =>
                                     unawaited(_loadPage(_pageNumber + pages)),
                                 selectionEnabled: false,
+                                panZoomEnabled: widget.qvpSettings.panZoomEnabled,
+                                maxZoom: widget.qvpSettings.maxZoom,
+                                hitMaxDistance: widget.qvpSettings.hitMaxDistance,
+                                paperShadow: widget.qvpSettings.paperShadow,
                                 controller: _view,
                                 layout: QvpViewLayout(
                                   // The header and footer are permanent parts of the page.
@@ -741,11 +786,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                   // while visible.
                                   padTop: 42 + (_controlsVisible ? 54 : 0),
                                   padBottom: 42 + (_controlsVisible ? 104 : 0),
-                                  padSide: 0,
+                                  padSide: widget.qvpSettings.padSide,
+                                  lineSpacing: widget.qvpSettings.lineSpacing,
+                                  maxAspectSlack: widget.qvpSettings.maxAspectSlack,
+                                  surahHeaderFrames: widget.qvpSettings.surahHeaderFrames,
                                   gridLines: page.nLines,
                                   // Preserve the printed pitch on pages 1-2. From page 3,
                                   // QVP distributes the available vertical space between lines.
-                                  fillHeight: _pageNumber >= 3,
+                                  fillHeight: _pageNumber >= 3 && widget.qvpSettings.fillHeight,
                                 ),
                                 paper: paper,
                                 defaultInk: isDark
@@ -877,15 +925,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _showMessage('بيانات التجويد غير متاحة لهذه الصفحة');
       return;
     }
-    setState(() {
-      _tajweedEnabled = !_tajweedEnabled;
-      if (_tajweedEnabled) {
-        _tajweedHandle = page.styleTajweed(scheme);
-      } else if (_tajweedHandle != 0) {
-        page.removeStyle(_tajweedHandle);
-        _tajweedHandle = 0;
-      }
-    });
+    widget.onQvpSettingsChanged(widget.qvpSettings.copyWith(tajweedEnabled: !_tajweedEnabled));
   }
 
   Future<void> _showAyahDetails(int surah, int ayah) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/main.dart';
+import 'package:momken_quran/data/reader_preferences.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:momken_quran/screens/reader_copy_actions.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
@@ -281,6 +282,47 @@ void main() {
         pageNumber.isOdd ? Alignment.centerRight : Alignment.centerLeft,
       );
     }
+  });
+
+  test('QVP settings restore safe defaults and clamp persisted values', () {
+    final defaults = QvpReaderSettings.fromMap(const {});
+    expect(defaults.lineSpacing, 1);
+    expect(defaults.fillHeight, isTrue);
+    expect(defaults.zoomMode, 'stepped');
+    expect(defaults.tajweedEnabled, isTrue);
+    final restored = QvpReaderSettings.fromMap({
+      'lineSpacing': 9, 'padSide': -4, 'maxZoom': 50,
+      'hitMaxDistance': 20, 'zoomMode': 'unsupported', 'panZoomEnabled': false,
+    });
+    expect(restored.lineSpacing, 1.5);
+    expect(restored.padSide, 0);
+    expect(restored.maxZoom, 12);
+    expect(restored.hitMaxDistance, 12);
+    expect(restored.zoomMode, 'stepped');
+    expect(restored.panZoomEnabled, isFalse);
+  });
+
+  testWidgets('QVP settings controls update the reader configuration', (tester) async {
+    var settings = const QvpReaderSettings();
+    await tester.pumpWidget(MaterialApp(
+      home: ReaderSettingsScreen(
+        themeMode: ThemeMode.system, onThemeModeChanged: _noopTheme,
+        oledBlack: false, onOledBlackChanged: (_) {},
+        warmth: 0, onWarmthChanged: (_) {}, dim: 0, onDimChanged: (_) {},
+        qvpSettings: settings, onQvpSettingsChanged: (value) => settings = value,
+      ),
+    ));
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-tajweed-enabled')));
+    await tester.tap(find.byKey(const ValueKey('qvp-tajweed-enabled')));
+    expect(settings.tajweedEnabled, isFalse);
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-pan-zoom')));
+    await tester.tap(find.byKey(const ValueKey('qvp-pan-zoom')));
+    expect(settings.panZoomEnabled, isFalse);
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-zoom-mode')));
+    await tester.tap(find.byKey(const ValueKey('qvp-zoom-mode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مكبر').last);
+    expect(settings.zoomMode, 'magnify');
   });
 
   testWidgets('settings allows the reader theme to be changed', (tester) async {

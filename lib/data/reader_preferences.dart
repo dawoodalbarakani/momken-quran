@@ -1,12 +1,83 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+@immutable
+class QvpReaderSettings {
+  const QvpReaderSettings({
+    this.lineSpacing = 1, this.padSide = 0, this.maxAspectSlack = 0,
+    this.fillHeight = true, this.surahHeaderFrames = true, this.panZoomEnabled = true,
+    this.maxZoom = 12, this.hitMaxDistance = 6, this.paperShadow = false,
+    this.zoomMode = 'stepped', this.tajweedEnabled = true,
+  });
+  final double lineSpacing, padSide, maxAspectSlack, maxZoom, hitMaxDistance;
+  final bool fillHeight, surahHeaderFrames, panZoomEnabled, paperShadow, tajweedEnabled;
+  final String zoomMode;
+  QvpReaderSettings copyWith({
+    double? lineSpacing, double? padSide, double? maxAspectSlack,
+    bool? fillHeight, bool? surahHeaderFrames, bool? panZoomEnabled,
+    double? maxZoom, double? hitMaxDistance, bool? paperShadow,
+    String? zoomMode, bool? tajweedEnabled,
+  }) => QvpReaderSettings(
+    lineSpacing: lineSpacing ?? this.lineSpacing, padSide: padSide ?? this.padSide,
+    maxAspectSlack: maxAspectSlack ?? this.maxAspectSlack, fillHeight: fillHeight ?? this.fillHeight,
+    surahHeaderFrames: surahHeaderFrames ?? this.surahHeaderFrames,
+    panZoomEnabled: panZoomEnabled ?? this.panZoomEnabled, maxZoom: maxZoom ?? this.maxZoom,
+    hitMaxDistance: hitMaxDistance ?? this.hitMaxDistance, paperShadow: paperShadow ?? this.paperShadow,
+    zoomMode: zoomMode ?? this.zoomMode, tajweedEnabled: tajweedEnabled ?? this.tajweedEnabled,
+  );
+  Map<String, Object> toMap() => {
+    'lineSpacing': lineSpacing, 'padSide': padSide, 'maxAspectSlack': maxAspectSlack,
+    'fillHeight': fillHeight, 'surahHeaderFrames': surahHeaderFrames,
+    'panZoomEnabled': panZoomEnabled, 'maxZoom': maxZoom, 'hitMaxDistance': hitMaxDistance,
+    'paperShadow': paperShadow, 'zoomMode': zoomMode, 'tajweedEnabled': tajweedEnabled,
+  };
+  factory QvpReaderSettings.fromMap(Map<String, Object?> map) {
+    double number(String key, double fallback, double min, double max) {
+      final value = map[key];
+      return (value is num ? value.toDouble() : fallback).clamp(min, max).toDouble();
+    }
+    bool flag(String key, bool fallback) => map[key] is bool ? map[key] as bool : fallback;
+    final mode = map['zoomMode'];
+    return QvpReaderSettings(
+      lineSpacing: number('lineSpacing', 1, 1, 1.5),
+      padSide: number('padSide', 0, 0, 48),
+      maxAspectSlack: number('maxAspectSlack', 0, 0, 1.5),
+      fillHeight: flag('fillHeight', true), surahHeaderFrames: flag('surahHeaderFrames', true),
+      panZoomEnabled: flag('panZoomEnabled', true), maxZoom: number('maxZoom', 12, 1, 12),
+      hitMaxDistance: number('hitMaxDistance', 6, 0, 12), paperShadow: flag('paperShadow', false),
+      zoomMode: mode is String && const {'stepped', 'continuous', 'magnify'}.contains(mode) ? mode : 'stepped',
+      tajweedEnabled: flag('tajweedEnabled', true),
+    );
+  }
+}
 
 class ReaderPreferences {
   static const _themeModeKey = 'reader.themeMode';
   static const _oledBlackKey = 'reader.display.oledBlack';
   static const _warmthKey = 'reader.display.warmth';
   static const _dimKey = 'reader.display.dim';
+  static const _qvpSettingsKey = 'reader.qvp.settings';
 
+  static Future<QvpReaderSettings> loadQvpSettings() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_qvpSettingsKey);
+      if (raw == null) return const QvpReaderSettings();
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return QvpReaderSettings.fromMap(decoded);
+    } catch (_) {
+      // Invalid or unavailable settings fall back to QVP defaults.
+    }
+    return const QvpReaderSettings();
+  }
+  static Future<void> saveQvpSettings(QvpReaderSettings settings) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(_qvpSettingsKey, jsonEncode(settings.toMap()));
+    } catch (_) {
+      // Keep the in-memory setting usable if storage is unavailable.
+    }
+  }
   static Future<ThemeMode> loadThemeMode() async {
     try {
       final preferences = await SharedPreferences.getInstance();

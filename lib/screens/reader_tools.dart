@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:momken_quran/data/reader_preferences.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
@@ -30,6 +31,8 @@ class ReaderSettingsScreen extends StatelessWidget {
     required this.onWarmthChanged,
     required this.dim,
     required this.onDimChanged,
+    this.qvpSettings = const QvpReaderSettings(),
+    this.onQvpSettingsChanged,
   });
 
   final ThemeMode themeMode;
@@ -40,12 +43,34 @@ class ReaderSettingsScreen extends StatelessWidget {
   final ValueChanged<double> onWarmthChanged;
   final double dim;
   final ValueChanged<double> onDimChanged;
+  final QvpReaderSettings qvpSettings;
+  final ValueChanged<QvpReaderSettings>? onQvpSettingsChanged;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final resolvedMode = isDark ? 'الوضع الداكن' : 'الوضع الفاتح';
+    void updateQvp(QvpReaderSettings next) => onQvpSettingsChanged?.call(next);
+    Widget qvpSlider({
+      required String title, required String description, required double value,
+      required double min, required double max, required int divisions,
+      required String suffix, required ValueChanged<double> onChanged,
+    }) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
+          Text('${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 2)}$suffix'),
+        ]),
+        Slider(
+          key: ValueKey('qvp-slider-$title'),
+          value: value.clamp(min, max).toDouble(), min: min, max: max, divisions: divisions,
+          onChanged: onQvpSettingsChanged == null ? null : onChanged,
+        ),
+        Text(description, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+      ]),
+    );
 
     Widget themeOption({
       required ThemeMode mode,
@@ -250,6 +275,113 @@ class ReaderSettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 18),
+            Text('محرك المصحف QVP', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(children: [
+                SwitchListTile.adaptive(
+                  key: const ValueKey('qvp-tajweed-enabled'),
+                  secondary: Icon(Icons.palette_outlined, color: colors.primary),
+                  title: const Text('ألوان أحكام التجويد'),
+                  subtitle: const Text('تُطبق عند توفر طبقة الحروف وملف التجويد المطابق'),
+                  value: qvpSettings.tajweedEnabled,
+                  onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(tajweedEnabled: value)),
+                ),
+                const Divider(height: 1),
+                SwitchListTile.adaptive(
+                  key: const ValueKey('qvp-pan-zoom'),
+                  secondary: Icon(Icons.zoom_in_rounded, color: colors.primary),
+                  title: const Text('التكبير والتحريك'),
+                  subtitle: const Text('السحب والتكبير بإصبعين والنقر المزدوج للملاءمة'),
+                  value: qvpSettings.panZoomEnabled,
+                  onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(panZoomEnabled: value)),
+                ),
+                const Divider(height: 1),
+                SwitchListTile.adaptive(
+                  key: const ValueKey('qvp-fill-height'),
+                  title: const Text('ملء الارتفاع المتاح'),
+                  subtitle: const Text('لصفحات ٣–٦٠٤ فقط؛ الصفحتان ١ و٢ تحتفظان بتخطيطهما المطبوع'),
+                  value: qvpSettings.fillHeight,
+                  onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(fillHeight: value)),
+                ),
+                const Divider(height: 1),
+                SwitchListTile.adaptive(
+                  key: const ValueKey('qvp-paper-shadow'),
+                  title: const Text('ظل ورقة المصحف'),
+                  subtitle: const Text('إظهار ظل خفيف حول مساحة الورقة'),
+                  value: qvpSettings.paperShadow,
+                  onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(paperShadow: value)),
+                ),
+                const Divider(height: 1),
+                SwitchListTile.adaptive(
+                  key: const ValueKey('qvp-surah-frames'),
+                  title: const Text('إطارات أسماء السور الأصلية'),
+                  subtitle: const Text('إظهار الإطارات المضمنة في بيانات الصفحة المطبوعة'),
+                  value: qvpSettings.surahHeaderFrames,
+                  onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(surahHeaderFrames: value)),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(Icons.touch_app_outlined, color: colors.primary),
+                  title: const Text('نمط التكبير'),
+                  subtitle: const Text('المتدرج يحافظ على تخطيط الصفحة؛ المستمر يعيد توزيع الأسطر؛ المكبر يكبر الصفحة المطبوعة'),
+                  trailing: DropdownButton<String>(
+                    key: const ValueKey('qvp-zoom-mode'),
+                    value: qvpSettings.zoomMode,
+                    items: const [
+                      DropdownMenuItem(value: 'stepped', child: Text('متدرج')),
+                      DropdownMenuItem(value: 'continuous', child: Text('مستمر')),
+                      DropdownMenuItem(value: 'magnify', child: Text('مكبر')),
+                    ],
+                    onChanged: onQvpSettingsChanged == null ? null : (value) {
+                      if (value != null) updateQvp(qvpSettings.copyWith(zoomMode: value));
+                    },
+                  ),
+                ),
+                qvpSlider(
+                  title: 'تباعد الأسطر', description: 'يضبط المسافة بين الأسطر دون تغيير ترتيب النص أو أشكال الحروف.',
+                  value: qvpSettings.lineSpacing, min: 1, max: 1.5, divisions: 10, suffix: '×',
+                  onChanged: (value) => updateQvp(qvpSettings.copyWith(lineSpacing: value)),
+                ),
+                qvpSlider(
+                  title: 'الهامش الجانبي', description: 'مسافة داخل إطار عرض QVP؛ مساحة الهيدر والفوتر وأشرطة التحكم محمية ولا تتغير.',
+                  value: qvpSettings.padSide, min: 0, max: 48, divisions: 12, suffix: ' px',
+                  onChanged: (value) => updateQvp(qvpSettings.copyWith(padSide: value)),
+                ),
+                qvpSlider(
+                  title: 'حد نسبة أبعاد الصفحة', description: 'صفر يعني بلا حد إضافي؛ القيم الأعلى تسمح بعرض أوسع نسبيًا.',
+                  value: qvpSettings.maxAspectSlack, min: 0, max: 1.5, divisions: 15, suffix: '',
+                  onChanged: (value) => updateQvp(qvpSettings.copyWith(maxAspectSlack: value)),
+                ),
+                qvpSlider(
+                  title: 'أقصى تكبير', description: 'السقف الذي يمرره التطبيق إلى QVP عند استخدام نمط المكبر.',
+                  value: qvpSettings.maxZoom, min: 1, max: 12, divisions: 22, suffix: '×',
+                  onChanged: (value) => updateQvp(qvpSettings.copyWith(maxZoom: value)),
+                ),
+                qvpSlider(
+                  title: 'مسافة التقاط اللمس', description: 'مدى التقاط الكلمة عند اللمس بوحدات صفحة QVP؛ القيمة الأقل أكثر دقة.',
+                  value: qvpSettings.hitMaxDistance, min: 0, max: 12, divisions: 12, suffix: '',
+                  onChanged: (value) => updateQvp(qvpSettings.copyWith(hitMaxDistance: value)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('ثوابت حماية المصحف', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 5),
+                    Text('عدد خطوط الشبكة يتبع بيانات الصفحة تلقائيًا. حجز أعلى وأسفل الصفحة ثابت للهيدر والفوتر وأشرطة التحكم. تحديد السحب المدمج معطل للحفاظ على الضغط المطوّل لتفاصيل الكلمة.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: onQvpSettingsChanged == null ? null : () => updateQvp(const QvpReaderSettings()),
+                        icon: const Icon(Icons.restart_alt),
+                        label: const Text('إعادة إعدادات QVP الافتراضية'),
+                      ),
+                    ),
+                  ]),
+                ),
+              ]),
             ),
             const SizedBox(height: 18),
             Text(
