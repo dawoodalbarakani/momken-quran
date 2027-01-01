@@ -27,6 +27,9 @@
 - Local khatma plans support 30, 45 and 60 days; unique pages opened during the plan contribute to completion progress.
 - Daily reading history records unique opened pages per calendar day and displays the latest seven days on the khatma screen; these are open events, not proof of full-page reading.
 - Word, ayah and exact-letter bottom sheets for QVP hit-test results.
+- Quran Engine memorisation mode: hide or block the selected ayah or the full page, reveal the next masked word, hide the previous word again, and clear the mask.
+- Progressive page recall: the engine dims the page and reveals a configurable two-word window, with a slider to move through the reveal steps.
+- Memorisation overlays are page-scoped and reset when the reader navigates to another page; the canonical Quran text and page data remain unchanged.
 
 ## Engine and data compatibility
 The engine and page data are independently versioned. This app pins:
