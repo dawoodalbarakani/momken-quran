@@ -39,7 +39,6 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF176B52);
     return MaterialApp(
       title: 'مصحف ممكن',
       debugShowCheckedModeBanner: false,
