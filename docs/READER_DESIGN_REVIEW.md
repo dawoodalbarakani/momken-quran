@@ -27,12 +27,13 @@
 - None established from source inspection alone.
 
 ### Major — remaining work
-- Khatma plans (30/45/60 days), local daily unique-page statistics and note editing are implemented; direct page-number navigation is implemented; richer navigation shortcuts remain outstanding.
+- Khatma plans (30/45/60 days), local daily unique-page statistics, note editing, direct page-number navigation and Quran Engine memorisation controls are implemented; richer navigation shortcuts remain outstanding.
 - Audio and tafsir are not implemented services. The current UI must continue to label these as unavailable / planned, not imply playback or tafsir data exists.
 - Physical Android visual verification remains necessary for page typography, safe-area behavior, long-press hit testing, and page/footer collision at small screen sizes.
 
 ### Minor
 - Add explicit semantics and larger touch targets to compact toolbar controls.
+- Verify memorisation mask/reveal behavior across page transitions and on pages with optional letter layers.
 - Review contrast for every chip, muted label and disabled state in both themes.
 - Validate text scaling at 1.3x and 2.0x and landscape layouts.
 
@@ -53,5 +54,6 @@
 - [ ] Verify light and dark themes on a physical Android device
 - [ ] Verify small-screen portrait and landscape layouts
 - [ ] Verify tap, long-press, blank-space and swipe interactions
+- [ ] Verify selected-ayah/page masking, word reveal/back and progressive reveal on Android
 - [ ] Confirm the QVP-rendered Quran page is unchanged by theme tokens
 - [ ] Confirm offline first-run and restart behavior
