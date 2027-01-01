@@ -719,7 +719,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 layout: QvpViewLayout(
                                   // The complete reader chrome overlays the canvas.
                                   padTop: _controlsVisible ? 100 : 0,
-                                  padBottom: _controlsVisible ? 190 : 0,
+                                  padBottom: _controlsVisible ? 148 : 0,
                                   padSide: 0,
                                   gridLines: page.nLines,
                                   fillHeight: false,
