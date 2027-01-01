@@ -602,36 +602,14 @@ class _ReaderLibraryScreenState extends State<ReaderLibraryScreen> {
   }
 
   Future<void> _editNote(ReaderLibraryEntry entry) async {
-    final controller = TextEditingController(text: entry.note);
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('تعديل الملاحظة'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              hintText: 'اكتب ملاحظتك الخاصة...',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
+      builder: (_) => ReaderNoteDialog(
+        title: 'تعديل الملاحظة',
+        saveLabel: 'حفظ',
+        initialValue: entry.note,
       ),
     );
-    controller.dispose();
     if (result == null || result.trim().isEmpty) return;
     await ReaderLibraryStore.save(ReaderLibraryEntry(
       id: entry.id,
