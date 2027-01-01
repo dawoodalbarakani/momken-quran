@@ -741,7 +741,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                   padBottom: _controlsVisible ? 148 : 0,
                                   padSide: 0,
                                   gridLines: page.nLines,
-                                  fillHeight: false,
+                                  // Keep the two opening pages exactly as printed. From page 3
+                                  // onward, let QVP open the line pitch into the available
+                                  // viewport height (after the reader chrome padding).
+                                  fillHeight: _pageNumber >= 3,
                                 ),
                                 paper: paper,
                                 defaultInk: isDark
@@ -1006,7 +1009,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     _selectedAyah = word.ayah;
     if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
     _wordHighlight = page.highlight(
-      T.ayah(word.surah, word.ayah),
+      T.word(word.index),
       const QvpHighlightStyle(
         mode: 'band',
         band: '#8A9A8640',
