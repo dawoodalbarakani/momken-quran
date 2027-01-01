@@ -356,27 +356,14 @@ void main() {
     expect(settings.pageAppearance, 'dark');
     expect(themeMode, ThemeMode.dark);
 
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData.light(),
-      darkTheme: ThemeData.dark(),
-      themeMode: themeMode,
-      home: ReaderSettingsScreen(
-        themeMode: themeMode,
-        onThemeModeChanged: (value) => themeMode = value,
-        oledBlack: false, onOledBlackChanged: (_) {},
-        warmth: 0, onWarmthChanged: (_) {}, dim: 0, onDimChanged: (_) {},
-        qvpSettings: settings,
-        onQvpSettingsChanged: (value) => settings = value,
-      ),
-    ));
     await tester.scrollUntilVisible(
-      find.text('الوضع الفاتح'),
+      find.text('حسب إعدادات الجهاز'),
       260,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('الوضع الفاتح'));
-    expect(themeMode, ThemeMode.light);
+    await tester.tap(find.text('حسب إعدادات الجهاز').last);
+    expect(themeMode, ThemeMode.system);
     expect(settings.pageAppearance, 'auto');
 
     await tester.scrollUntilVisible(
