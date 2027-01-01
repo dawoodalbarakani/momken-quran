@@ -9,6 +9,7 @@ import 'package:momken_quran/data/reader_preferences.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
+import 'package:momken_quran/screens/reader_audio_sheet.dart';
 import 'package:momken_quran/screens/reader_khatma_screen.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
@@ -301,6 +302,26 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
             onAction: _onBottomNavigation,
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _openAudio() async {
+    _revealControls();
+    final page = _page;
+    if (page == null || page.words.isEmpty) {
+      _showMessage('تعذر تحديد السورة الحالية للتلاوة');
+      return;
+    }
+    final surah = page.words.first.surah;
+    final surahName = _atlas?.surah(surah)?.arabic ?? 'السورة $surah';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ReaderAudioSheet(
+        surah: surah,
+        surahName: surahName,
       ),
     );
   }
@@ -794,10 +815,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                               _revealControls();
                               unawaited(_loadPage(value.round()));
                             },
-                            onPlay: () {
-                              _revealControls();
-                              _showMessage('تشغيل التلاوة الصوتية قيد الإعداد');
-                            },
+                            onPlay: () => unawaited(_openAudio()),
                           ),
                           const SizedBox(height: 2),
                         ],
