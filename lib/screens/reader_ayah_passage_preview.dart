@@ -15,6 +15,8 @@ class ReaderAyahPassagePreview extends StatefulWidget {
     required this.surah,
     required this.ayah,
     required this.ink,
+    this.ornaments,
+    this.dark = false,
     this.tajweed,
     this.tajweedEnabled = false,
   });
@@ -26,6 +28,8 @@ class ReaderAyahPassagePreview extends StatefulWidget {
   final int surah;
   final int ayah;
   final Color ink;
+  final QvpOrnaments? ornaments;
+  final bool dark;
   final QvpTajweed? tajweed;
   final bool tajweedEnabled;
 
@@ -40,6 +44,24 @@ class _ReaderAyahPassagePreviewState extends State<ReaderAyahPassagePreview> {
   bool _loading = true;
   bool _hasTajweedLetters = false;
   String? _error;
+
+  @override
+  void didUpdateWidget(covariant ReaderAyahPassagePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.dark != widget.dark ||
+            !identical(oldWidget.ornaments, widget.ornaments)) &&
+        _passage != null &&
+        widget.ornaments != null) {
+      try {
+        _passage!.dress(
+          widget.ornaments!,
+          QvpDressSpec(style: QvpDataRepository.mushaf, dark: widget.dark),
+        );
+      } catch (error) {
+        debugPrint('Could not update QVP passage ornament palette: $error');
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -94,6 +116,13 @@ class _ReaderAyahPassagePreviewState extends State<ReaderAyahPassagePreview> {
         widget.surah,
         widget.ayah,
       );
+      final ornaments = widget.ornaments;
+      if (ornaments != null) {
+        passage.dress(
+          ornaments,
+          QvpDressSpec(style: QvpDataRepository.mushaf, dark: widget.dark),
+        );
+      }
       final allPagesHaveLetters = loaded.values.every((page) => page.hasLetters());
       final showTajweed = widget.tajweedEnabled &&
           widget.tajweed != null &&

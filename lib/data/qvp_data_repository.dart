@@ -149,6 +149,17 @@ class QvpDataManifest {
 
   bool hasAsset(String path) => _files.containsKey(path);
 
+  bool get hasCompleteLetterLayers => List.generate(
+        expectedPageCount,
+        (index) => (index + 1).toString().padLeft(3, '0'),
+      ).every((page) => hasAsset('$page.qvl'));
+
+  bool get hasOrnaments => hasAsset('ornaments.qvo');
+
+  String get openingFramePath => 'opening/opening-$expectedMushaf.qvo';
+
+  bool get hasOpeningFrames => hasAsset(openingFramePath);
+
   String expectedSha256(String path) {
     final digest = _files[path];
     if (digest == null) {
@@ -211,7 +222,15 @@ class QvpDataRepository {
       if (decoded is! Map<String, Object?>) {
         throw const FormatException('Invalid offline QVP VERSION.json.');
       }
-      return QvpDataManifest.fromVersionJson(decoded);
+      final manifest = QvpDataManifest.fromVersionJson(decoded);
+      if (!manifest.hasCompleteLetterLayers ||
+          !manifest.hasOrnaments ||
+          !manifest.hasOpeningFrames) {
+        throw const FormatException(
+          'Pinned QVP archive must contain all 604 QVL layers, the licensed QVO set and Hafs 1441 opening frames.',
+        );
+      }
+      return manifest;
     }
 
     final response = await _client.get(Uri.parse('$baseUrl/manifest.json'));
@@ -254,6 +273,45 @@ class QvpDataRepository {
     manifest.verifyAsset(path, bytes);
     _verifiedAssets[path] = bytes;
     return bytes;
+  }
+
+  Future<QvpOrnaments?> loadOrnaments(QvpEngine engine) async {
+    final manifest = await loadManifest();
+    if (!manifest.hasOrnaments) return null;
+
+    final set = engine.loadOrnaments(await loadVerifiedAsset('ornaments.qvo'));
+    try {
+      QvpOrnamentStyle? selectedStyle;
+      for (final style in set.styles()) {
+        if (style.style == mushaf) {
+          selectedStyle = style;
+          break;
+        }
+      }
+      if (selectedStyle == null || !selectedStyle.isComplete) {
+        throw FormatException('QVO set has no complete $mushaf ornament style.');
+      }
+      final selectedOrnaments =
+          set.list.where((ornament) => ornament.style == mushaf).toList();
+      if (selectedOrnaments.isEmpty ||
+          selectedOrnaments.any((ornament) =>
+              ornament.licence.status != 'confirmed' ||
+              !ornament.licence.redistributable)) {
+        throw const FormatException(
+          'QVO ornaments do not all have confirmed redistributable licences.',
+        );
+      }
+      if (!manifest.hasOpeningFrames) {
+        throw const FormatException(
+          'QVO set is missing the Hafs 1441 opening-page frames.',
+        );
+      }
+      set.add(await loadVerifiedAsset(manifest.openingFramePath));
+      return set;
+    } catch (_) {
+      set.dispose();
+      rethrow;
+    }
   }
 
   Future<QvpAtlas> loadAtlas(QvpEngine engine) async {

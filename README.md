@@ -17,9 +17,9 @@
 - Native mobile/desktop: download the full GitHub release archive on first use, verify its pinned SHA-256 and every `VERSION.json` file digest, then activate the local pack atomically. No runtime `cdn.quran.ws` requests on these platforms.
 - Web: verify and load the atlas/page assets from the immutable Quran.ws CDN manifest.
 - Exact word hit testing, word and ayah identification, word/ayah highlighting.
-- Long-press range selection and selection text with citation.
-- Optional QVL letter layers, exact letter taps and Dar al-Maʿrifa tajweed coloring, with QTD manifest SHA-256 verification.
-- Arabic RTL, responsive page stage, persistent system/light/dark theme modes, loading and retry states.
+- Short tap toggles reader controls; long press identifies and highlights one word and opens its detail sheet. Pointer movement cancels the long-press action.
+- All 604 edition-matched QVL letter layers from the pinned native archive, exact letter hit-testing and Dar al-Maʿrifa tajweed coloring, with per-file SHA-256 verification.
+- Arabic RTL, responsive page stage, persistent app theme modes and a synchronized QVP page palette (automatic, light, dark and warm paper), loading and retry states.
 - Tap-to-reveal reader chrome with automatic four-second inactivity hiding; Quran page remains full-screen when controls are hidden.
 - Dedicated settings and local-search screens, a right-side navigation panel for 114 surahs, 30 juz and direct page jumps (including Arabic-Indic numerals), today-reading sheet, and Mushaf-style five-item bottom navigation.
 - Local reading library for verse favorites, bookmarks and personal notes, persisted on-device; library lists support navigation back to the saved page, note editing and deletion.
@@ -31,6 +31,8 @@
 - Progressive page recall: the engine dims the page and reveals a configurable two-word window, with a slider to move through the reveal steps.
 - Initial online surah playback through `just_audio 0.10.6` and the official MP3Quran v4 API, using a Hafs an Asim murattal recording; playback state, buffering, seeking and API errors are surfaced in an Arabic RTL bottom sheet.
 - Memorisation overlays are page-scoped and reset when the reader navigates to another page; the canonical Quran text and page data remain unchanged.
+
+- QVP-native ornament dressing: the Hafs 1441 ayah medallions, surah headers, page frames, margin frames and decorated opening pages are applied from the pinned QVO set; the same QVO medallion dresses ayah passage previews. Dark palette follows the same persisted QVP page appearance setting.
 
 ## Engine and data compatibility
 The engine and page data are independently versioned. This app pins:
@@ -44,7 +46,7 @@ The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verif
 
 Native page data is pinned to the GitHub release `data-v1.1.0`, asset `quran-engine-pages-hafs-kfgqpc-1441.tar.gz` (54,040,091 bytes; SHA-256 `dd3a2aabd2b5396257ae7bc8992a5d1db02ffebd83c7a862b6adfe940c4556e3`). The app validates the archive and every file listed in `VERSION.json`, stages extraction, and only then activates the local pack. First run requires a connection and temporary storage; later launches use local files.
 
-`quran_text: ^0.1.0` supplies bundled Hafs text for local ayah lookup and search on native platforms. The native Dar al-Maʿrifa QTD scheme is prepared at build time from the pinned Quran.ws npm package and verified before loading. The page archive does not include a complete QVL letter-layer set, so letter-level hit testing and tajweed coloring remain conditional on a matching verified layer. Web continues to use the CDN for page data because the full release bundle is Brotli-compressed and not directly decodable by browser APIs.
+`quran_text: ^0.1.0` supplies bundled Hafs text for local ayah lookup and search on native platforms. The native Dar al-Maʿrifa QTD scheme is prepared at build time from the pinned Quran.ws npm package and verified before loading. The pinned native `data-v1.1.0` archive contains 604 QVL layers and the redistributable QVO ornament set plus Hafs 1441 opening frames. Native installation verifies every file digest, and the reader attaches each matching page layer before enabling letter-aware features. Web remains on the CDN manifest path and must not be described as having the native full QVL pack unless its manifest declares those assets. Web continues to use the CDN for page data because the full release bundle is Brotli-compressed and not directly decodable by browser APIs.
 
 ## Text integrity and interpretation
 - Never synthesize, normalize, silently correct or retype Quranic text.

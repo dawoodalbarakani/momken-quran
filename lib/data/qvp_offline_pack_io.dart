@@ -167,6 +167,32 @@ class QvpOfflinePack {
     if (files is! Map<String, dynamic> || files.isEmpty) {
       throw const FormatException('Quran.ws VERSION.json has no file digests.');
     }
+    final letters = decoded['letters'];
+    final ornaments = decoded['ornaments'];
+    if (letters is! Map || letters['count'] != 604) {
+      throw const FormatException(
+        'Pinned Quran.ws archive must contain all 604 matching QVL letter layers.',
+      );
+    }
+    if (ornaments is! Map || ornaments['redistributable_only'] != true) {
+      throw const FormatException(
+        'Pinned Quran.ws archive must declare its confirmed redistributable ornament set.',
+      );
+    }
+    for (var page = 1; page <= 604; page++) {
+      final name = '${page.toString().padLeft(3, '0')}.qvl';
+      if (!files.containsKey(name)) {
+        throw FormatException('Quran.ws archive is missing letter layer $name.');
+      }
+    }
+    for (final requiredAsset in [
+      'ornaments.qvo',
+      'opening/opening-hafs-kfgqpc-1441.qvo',
+    ]) {
+      if (!files.containsKey(requiredAsset)) {
+        throw FormatException('Quran.ws archive is missing $requiredAsset.');
+      }
+    }
 
     for (final entry in files.entries) {
       final relative = entry.key;

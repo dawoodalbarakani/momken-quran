@@ -36,10 +36,18 @@ void main() {
       'mushaf': 'hafs-kfgqpc-1441',
       'format_version': 2,
       'pages': 604,
-      'files': {'001.qvp': sampleDigest},
+      'files': {
+        '001.qvp': sampleDigest,
+        '001.qvl': sampleDigest,
+        'ornaments.qvo': sampleDigest,
+        'opening/opening-hafs-kfgqpc-1441.qvo': sampleDigest,
+      },
     });
     expect(manifest.version, 'v1.1.0');
     expect(manifest.hasAsset('001.qvp'), isTrue);
+    expect(manifest.hasAsset('001.qvl'), isTrue);
+    expect(manifest.hasOrnaments, isTrue);
+    expect(manifest.hasOpeningFrames, isTrue);
     expect(() => manifest.verifyAsset('001.qvp', sampleBytes), returnsNormally);
   });
 
@@ -64,6 +72,40 @@ void main() {
       () => QvpDataManifest.fromVersionJson(invalidEdition),
       throwsFormatException,
     );
+  });
+
+  test('recognizes the complete native QVL and QVO asset set', () {
+    final files = <String, String>{
+      for (var page = 1; page <= 604; page++)
+        '${page.toString().padLeft(3, '0')}.qvl': sampleDigest,
+      'ornaments.qvo': sampleDigest,
+      'opening/opening-hafs-kfgqpc-1441.qvo': sampleDigest,
+    };
+    final manifest = QvpDataManifest.fromVersionJson({
+      'version': '1.1.0',
+      'mushaf': 'hafs-kfgqpc-1441',
+      'format_version': 2,
+      'pages': 604,
+      'files': files,
+    });
+    expect(manifest.hasCompleteLetterLayers, isTrue);
+    expect(manifest.hasOrnaments, isTrue);
+    expect(manifest.hasOpeningFrames, isTrue);
+  });
+
+  test('does not claim complete letter support when a single QVL is absent', () {
+    final files = <String, String>{
+      for (var page = 1; page <= 604; page++)
+        if (page != 42) '${page.toString().padLeft(3, '0')}.qvl': sampleDigest,
+    };
+    final manifest = QvpDataManifest.fromVersionJson({
+      'version': '1.1.0',
+      'mushaf': 'hafs-kfgqpc-1441',
+      'format_version': 2,
+      'pages': 604,
+      'files': files,
+    });
+    expect(manifest.hasCompleteLetterLayers, isFalse);
   });
 
   test('accepts the pinned QVP format 2 edition manifest', () {

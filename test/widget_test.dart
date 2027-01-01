@@ -395,7 +395,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('quran-theme-ornament')), findsOneWidget);
-    expect(find.text('يتبع سمة التطبيق تلقائيًا'), findsOneWidget);
+    expect(find.text('مظهر المحرك: تلقائي حسب سمة التطبيق'), findsOneWidget);
     final appearanceSyncLabel = find.text('متزامنة مع مظهر التطبيق: الوضع الداكن');
     await tester.scrollUntilVisible(
       appearanceSyncLabel,

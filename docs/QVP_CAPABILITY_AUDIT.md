@@ -11,12 +11,12 @@
 |---|---|---|
 | Vector page rendering | `QvpEngine.loadPage`, `QvpPageView` | Integrated; QVP remains the only mushaf page renderer. |
 | Cross-page navigation metadata | `QvpAtlas`: `pageOf`, `pageRange`, `surah`, `juz`, `hizb`, `rubuAlHizb`, `searchSurahs` | Atlas is loaded and used for reader metadata/navigation. |
-| Letter geometry | Optional matching `NNN.qvl`; `attachLetters`, `letters`, `letterMembers`, `letterAtOffset` | Matching letter sidecars are loaded when available. Availability is checked per page. |
+| Letter geometry | Matching `NNN.qvl`; `attachLetters`, `letters`, `letterMembers`, `letterAtOffset` | Native pinned archive contains all 604 matching QVL layers; each page attaches its own verified layer before letter-aware features are used. Web remains conditional on its CDN manifest. |
 | Word hit-testing | `hitTestView`, `hitTestExactView`, `hitTest` | Used by the custom long-press path with the persisted hitMaxDistance passed through QvpHitOptions; short tap remains reserved for reader controls. |
-| Letter hit-testing | `hitTestLetterView`, `hitTestLetter` | Available in the pinned API; not yet integrated into the reader interaction. |
+| Letter hit-testing | `hitTestLetterView`, `hitTestLetter` | QVL data is present on all native pages; exact letter hit-testing is available for future letter-specific actions while the approved long-press action remains word-scoped. |
 | Word-level highlighting | `highlight(T.word(index), style)` | Used for the selected word. |
 | Ayah highlighting | `highlight(T.ayah(surah, ayah), style)` | Used for ayah details. |
-| Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring can be toggled. Per-letter rule explanation is not yet integrated. |
+| Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring is applied on every native page after its matching QVL attaches. Per-letter rule explanation remains a separate interaction. |
 | Memorisation masks | `mask`, `maskFrom`, `maskOptions`, `unmaskNext`, `maskBack`, `removeMask` | Page/selected-ayah mask controls are integrated. |
 | Progressive reveal | `revealStart`, `revealGoto`, `revealStepOf`, `revealStop` | Integrated in the memorisation sheet. |
 | Page layout and page palette | `QvpViewLayout`, `QvpLayoutSpec`, `QvpPageView.paper/defaultInk` | Persistent settings drive layout and a shared page appearance selector (auto/light/dark/paper) drives QVP paper and ink immediately; header/footer reservations and page grid remain app-controlled. QVO dress palette integration is a separate pending step. |
@@ -24,7 +24,7 @@
 | Page text and search | `text`, `wordTextStandard`, `search` | App search currently uses the Quran text repository; QVP page-local search is not integrated. |
 | Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
 | Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Integrated as the sole ayah visual preview in word and ayah details; duplicate plain-text ayah previews were removed. The full-page reader remains QVP. |
-| Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress` | Not integrated. Requires a separately licensed and compatible `.qvo` set. |
+| Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress`, `QvpPassage.dress` | Native pinned archive contains the QVO set and Hafs 1441 opening frame. Loader validates style completeness and confirmed redistributable licences; pages and ayah passages are dressed, with the dark palette synchronized to page appearance. |
 | Export | Flutter 1.0.1 page geometry and text APIs | No Flutter `cropSvg` method was found in the pinned package's public `QvpPage` API; do not assume the web export API is available in Flutter. |
 
 ## 2. Confirmed API capabilities
@@ -40,7 +40,7 @@
 - Hit-test a letter/mark with `hitTestLetterView`; inspect `word`, `letter`, `at`, `mark`, `markName`, `isExact` and distance.
 - Read a word's letters and their vector members, and map text offsets to letter indices.
 - Apply letter-level styles with `QvpLetterQuery` and `styleLetters`.
-- The optional letter layer must belong to the same page. A failed or missing `.qvl` must not be treated as letter-level support.
+- The native pinned archive is required to declare all 604 QVL files and the matching QVO set in VERSION.json. A page is treated as letter-enabled only after its own QVL has attached successfully. Web support remains manifest-gated.
 
 ### Highlights, masks and memorisation
 - Highlight a word, ayah, range or other supported target using `QvpHighlightStyle`.
@@ -63,7 +63,7 @@
 ### Passages and ornaments
 - `QvpPassage` can compose a contiguous ayah range (or basmalah / ayah marker) from loaded pages into a separate responsive passage layout.
 - `QvpOrnaments` can load ornament sets and expose styles, kinds and licence metadata. `dress` replaces the page's current dress; `undress` restores its printed rings/bands.
-- Never assume that a package install includes page data, letter sidecars, tajweed schemes or ornament sets. Verify each asset, mushaf identity, version and licence independently.
+- The native pinned archive includes the QVL and QVO assets; every extracted file is checked against VERSION.json, the archive against its pinned SHA-256, the QVO style against the selected mushaf, and every selected ornament against its embedded licence. The tajweed scheme remains independently versioned and verified.
 
 ## 3. Integration priorities
 
@@ -71,8 +71,8 @@
 2. **Add letter-aware details only as an explicit extension.** Use `hitTestLetterView` after confirming the matching page's letter layer is attached. Keep word details as the fallback when the letter hit is absent or inexact. Do not infer a character offset from the word hit.
 3. **Expose the Tajweed legend and per-letter rule.** Use the loaded scheme's own legend and `tajweedClassAt`; do not hardcode a separate rule-to-colour map.
 4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
-5. **Validate passage previews on physical Android.** The QVP passage preview is integrated; verify its painting, cross-page clipping, layout and disposal on-device. Do not replace the full-page QVP reader.
-6. **Evaluate ornaments and export independently.** Require verified redistributable assets and visual conformance tests before shipping.
+5. **Validate passage previews and QVO dressing on physical Android.** The QVP passage preview uses the same licensed QVO ayah medallion and dark palette as the full-page reader; verify painting, cross-page clipping, opening-page frames, layout and disposal on-device.
+6. **Validate QVO ornaments visually.** The pinned native release contains the confirmed redistributable Hafs 1441 ornament style and opening frames; keep the upstream NOTICE and verify all page positions against the printed edition.
 7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. Flutter 1.0.2 does not expose the web API's `cropSvg`; investigate a supported Flutter export path separately.
 
 ## 4. Guardrails
@@ -109,4 +109,4 @@ The settings model is persisted through SharedPreferences; serialization, range 
 
 ## 7. Unified page appearance
 
-The app's persisted `QvpReaderSettings.pageAppearance` is the single source for the QVP page palette: `auto`, `light`, `dark` or `paper`. The reader derives the page paper and ink from this value and passes both to `QvpPageView`; passage previews use the same ink. App-wide Material theme remains independently selectable. The next ornament integration must map this same setting to `QvpDressSpec.dark` and any QVO palette options rather than introducing a second theme state.
+The app's persisted `QvpReaderSettings.pageAppearance` is the single source for the QVP page palette: `auto`, `light`, `dark` or `paper`. The reader derives the page paper and ink from this value and passes both to `QvpPageView`; passage previews use the same ink. App-wide Material theme remains independently selectable. The loaded QVO set is dressed with `QvpDressSpec.dark` from this same setting; full-page QVP rendering and QVP passage medallions therefore change palette together without introducing a second theme state.

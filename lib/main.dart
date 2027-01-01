@@ -174,6 +174,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   QvpAtlas? _atlas;
   QvpPage? _page;
   QvpTajweed? _tajweed;
+  QvpOrnaments? _ornaments;
+  bool? _lastDressDark;
   Object? _error;
 
   bool _initializing = true;
@@ -219,6 +221,28 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       }
     }
   }
+  bool _isPageDark(BuildContext context) {
+    final mode = widget.qvpSettings.pageAppearance;
+    return mode == 'dark' ||
+        (mode == 'auto' && Theme.of(context).brightness == Brightness.dark);
+  }
+
+  void _dressPage(QvpPage page, {required bool dark, QvpOrnaments? set}) {
+    final ornaments = set ?? _ornaments;
+    if (ornaments == null || page.isDisposed) return;
+    try {
+      final info = page.dress(
+        ornaments,
+        QvpDressSpec(style: QvpDataRepository.mushaf, dark: dark),
+      );
+      if (info == null) {
+        debugPrint('QVP ornaments do not match page ${page.page}.');
+      }
+    } catch (error) {
+      debugPrint('Could not dress QVP page ${page.page}: $error');
+    }
+  }
+
   Color _readerPageInk(BuildContext context) {
     final mode = widget.qvpSettings.pageAppearance;
     if (mode == 'dark') return const Color(0xFFDCE5D8);
@@ -695,9 +719,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     QvpAtlas? atlas;
     QvpPage? page;
     QvpTajweed? tajweed;
+    QvpOrnaments? ornaments;
     try {
       engine = kIsWeb ? await QvpEngine.initWeb() : QvpEngine.open();
       atlas = await _repository.loadAtlas(engine);
+      try {
+        ornaments = await _repository.loadOrnaments(engine);
+      } catch (error) {
+        debugPrint('QVP ornaments unavailable; retaining printed page ornaments: $error');
+      }
       try {
         tajweed = await _repository.loadTajweed(engine);
       } catch (error) {
@@ -713,10 +743,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (_tajweedEnabled && page.hasLetters() && tajweed != null) {
         _tajweedHandle = page.styleTajweed(tajweed);
       }
+      final pageDark = _isPageDark(context);
+      if (ornaments != null) _dressPage(page, dark: pageDark, set: ornaments);
+      _lastDressDark = pageDark;
       final metadata = _metadataFor(page, atlas);
       if (!mounted) {
         page.dispose();
         tajweed?.dispose();
+        ornaments?.dispose();
         atlas.dispose();
         engine.dispose();
         return;
@@ -725,6 +759,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _engine = engine;
         _atlas = atlas;
         _tajweed = tajweed;
+        _ornaments = ornaments;
         _surahName = metadata.surahName;
         _juzNumber = metadata.juzNumber;
         _divisions = metadata.divisions;
@@ -739,6 +774,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     } catch (error) {
       page?.dispose();
       tajweed?.dispose();
+      ornaments?.dispose();
       atlas?.dispose();
       engine?.dispose();
       if (!mounted) return;
@@ -774,6 +810,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (_tajweedEnabled && scheme != null && next.hasLetters()) {
         _tajweedHandle = next.styleTajweed(scheme);
       }
+      _dressPage(next, dark: _isPageDark(context));
       if (!mounted) {
         next.dispose();
         return;
@@ -833,6 +870,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     ));
     _page?.dispose();
     _tajweed?.dispose();
+    _ornaments?.dispose();
     _atlas?.dispose();
     _engine?.dispose();
     _controlsTimer?.cancel();
@@ -851,9 +889,13 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     });
     final page = _page;
     final pageAppearance = widget.qvpSettings.pageAppearance;
-    final isDark = pageAppearance == 'dark' ||
-        (pageAppearance == 'auto' &&
-            Theme.of(context).brightness == Brightness.dark);
+    final isDark = _isPageDark(context);
+    if (_lastDressDark != isDark) {
+      _lastDressDark = isDark;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _page != null) _dressPage(_page!, dark: isDark);
+      });
+    }
     final paper = switch (pageAppearance) {
       'dark' => const Color(0xFF171C18),
       'light' => const Color(0xFFF7F5F0),
@@ -1122,6 +1164,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                             surah: surah,
                             ayah: ayah,
                             ink: _readerPageInk(context),
+                            ornaments: _ornaments,
+                            dark: _isPageDark(context),
                             tajweed: _tajweed,
                             tajweedEnabled: _tajweedEnabled,
                           ),
@@ -1282,6 +1326,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                             surah: word.surah,
                             ayah: word.ayah,
                             ink: _readerPageInk(context),
+                            ornaments: _ornaments,
+                            dark: _isPageDark(context),
                             tajweed: _tajweed,
                             tajweedEnabled: _tajweedEnabled,
                           ),

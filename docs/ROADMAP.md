@@ -25,7 +25,7 @@
 - [x] Bundle the native QTD scheme and verify it before engine loading.
 - [x] Integrate `quran_text: ^0.1.0` for bundled Hafs text and local search.
 - [ ] Add resumable downloads and explicit storage-management UI.
-- [ ] Obtain and verify a complete matching QVL layer set for offline letter-level hit-testing and tajweed on all 604 pages; the currently pinned page pack does not include it.
+- [x] Verify and require all 604 matching QVL layers from the pinned native data-v1.1.0 archive; attach each page's layer before letter-aware features.
 - [ ] Verify offline restart on physical Android and desktop devices.
 - [ ] Implement Web Cache API / IndexedDB; web remains CDN-backed in this phase.
 
@@ -45,7 +45,7 @@
 - [ ] Audio recitation providers and ayah/word synchronization.
 - [x] QVP passage preview for a selected ayah, including cross-page fragments (physical Android rendering verification remains pending).
 - [x] Tajweed legend from the loaded QTD scheme in reader settings.
-- [ ] Letter-level detail panel after a complete matching QVL layer set is available.
+- [ ] Add QVP exact letter hit-testing and a letter detail panel using the now-available matching QVL layer on every native page; preserve the approved long-press word action.
 - [ ] Accessibility, screen-reader labels and reading controls.
 
 ## Phase 6 — Release
@@ -55,4 +55,4 @@
 
 - [x] Replace duplicate plain-text ayah previews with QVP passage rendering in both word and ayah detail sheets; retain copy/save text data without rendering a second ayah text block.
 - [x] Add one persisted QVP page appearance setting (automatic, light, dark, paper) and apply it to page paper/ink and passage-preview ink.
-- [ ] Load and validate the edition-matched QVO ornament set, apply it before page display, and synchronize its dark palette with the unified page appearance setting.
+- [x] Load and validate the edition-matched QVO ornament set, apply it before page display, and synchronize its dark palette with the unified page appearance setting.
