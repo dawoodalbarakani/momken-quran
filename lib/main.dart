@@ -6,7 +6,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:momken_quran/data/reader_preferences.dart';
+import 'package:momken_quran/data/reader_library_store.dart';
+import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
+import 'package:momken_quran/screens/reader_audio_sheet.dart';
+import 'package:momken_quran/screens/reader_khatma_screen.dart';
+import 'package:momken_quran/theme/momken_quran_theme.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
@@ -23,6 +28,9 @@ class MomkenQuranApp extends StatefulWidget {
 
 class _MomkenQuranAppState extends State<MomkenQuranApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  bool _oledBlack = false;
+  double _warmth = 0;
+  double _dim = 0;
 
   @override
   void initState() {
@@ -30,6 +38,19 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
     ReaderPreferences.loadThemeMode().then((mode) {
       if (mounted) setState(() => _themeMode = mode);
     });
+    ReaderPreferences.loadOledBlack().then((enabled) {
+      if (mounted) setState(() => _oledBlack = enabled);
+    });
+    ReaderPreferences.loadWarmth().then((value) { if (mounted) setState(() => _warmth = value); });
+    ReaderPreferences.loadDim().then((value) { if (mounted) setState(() => _dim = value); });
+  }
+
+  void _setWarmth(double value) { setState(() => _warmth = value.clamp(0.0, 1.0)); unawaited(ReaderPreferences.saveWarmth(_warmth)); }
+  void _setDim(double value) { setState(() => _dim = value.clamp(0.0, .35)); unawaited(ReaderPreferences.saveDim(_dim)); }
+
+  void _setOledBlack(bool enabled) {
+    setState(() => _oledBlack = enabled);
+    unawaited(ReaderPreferences.saveOledBlack(enabled));
   }
 
   void _setThemeMode(ThemeMode mode) {
@@ -39,28 +60,24 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF176B52);
     return MaterialApp(
       title: 'مصحف ممكن',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: MomkenQuranTheme.light(),
+      darkTheme: MomkenQuranTheme.dark(oledBlack: _oledBlack),
       themeMode: _themeMode,
       home: MushafReaderScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
+        oledBlack: _oledBlack,
+        onOledBlackChanged: _setOledBlack,
+        warmth: _warmth,
+        onWarmthChanged: _setWarmth,
+        dim: _dim,
+        onDimChanged: _setDim,
       ),
     );
   }
@@ -71,13 +88,58 @@ class MushafReaderScreen extends StatefulWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.oledBlack,
+    required this.onOledBlackChanged,
+    required this.warmth,
+    required this.onWarmthChanged,
+    required this.dim,
+    required this.onDimChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool oledBlack;
+  final ValueChanged<bool> onOledBlackChanged;
+  final double warmth;
+  final ValueChanged<double> onWarmthChanged;
+  final double dim;
+  final ValueChanged<double> onDimChanged;
 
   @override
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
+}
+
+PageRouteBuilder<T> _readerPageRoute<T>(WidgetBuilder builder) {
+  return PageRouteBuilder<T>(
+    transitionDuration: const Duration(milliseconds: 260),
+    reverseTransitionDuration: const Duration(milliseconds: 210),
+    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+String _arabicNumber(int value) {
+  const digits = '٠١٢٣٤٥٦٧٨٩';
+  return value.toString().split('').map((digit) {
+    final index = int.tryParse(digit);
+    return index == null ? digit : digits[index];
+  }).join();
 }
 
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
@@ -102,11 +164,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _wordHighlight = 0;
   int _tajweedHandle = 0;
   bool _tajweedEnabled = true;
+  int? _selectedSurah;
+  int? _selectedAyah;
+  String _maskMode = 'hide';
+  bool _revealEnabled = false;
+  int _revealPosition = -1;
+  int _revealStepCount = 0;
   bool _controlsVisible = false;
   Timer? _controlsTimer;
   Timer? _longPressTimer;
   Offset? _pointerDownPosition;
   bool _longPressHandled = false;
+  bool _pointerMoved = false;
   String _surahName = 'الفاتحة';
   int _juzNumber = 1;
   List<QvpDivision> _divisions = const [];
@@ -135,6 +204,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     _longPressTimer?.cancel();
     _pointerDownPosition = event.localPosition;
     _longPressHandled = false;
+    _pointerMoved = false;
     _longPressTimer = Timer(const Duration(milliseconds: 550), () {
       if (!mounted || _pointerDownPosition == null) return;
       _longPressHandled = true;
@@ -145,6 +215,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   void _onPagePointerMove(PointerMoveEvent event) {
     final down = _pointerDownPosition;
     if (down == null || (event.localPosition - down).distance < 12) return;
+    _pointerMoved = true;
     _longPressTimer?.cancel();
   }
 
@@ -156,9 +227,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _longPressHandled = false;
       return;
     }
-    if (down != null && (event.localPosition - down).distance < 12) {
+    if (down != null && !_pointerMoved &&
+        (event.localPosition - down).distance < 12) {
       _toggleControls();
     }
+    _pointerMoved = false;
   }
 
   void _handlePageLongPress(Offset localPosition) {
@@ -206,19 +279,27 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Future<void> _openSettings() async {
     _revealControls();
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ReaderSettingsScreen(
-        themeMode: widget.themeMode,
-        onThemeModeChanged: widget.onThemeModeChanged,
+    await Navigator.of(context).push<void>(
+      _readerPageRoute<void>(
+        (_) => ReaderSettingsScreen(
+          themeMode: widget.themeMode,
+          onThemeModeChanged: widget.onThemeModeChanged,
+          oledBlack: widget.oledBlack,
+          onOledBlackChanged: widget.onOledBlackChanged,
+          warmth: widget.warmth,
+          onWarmthChanged: widget.onWarmthChanged,
+          dim: widget.dim,
+          onDimChanged: widget.onDimChanged,
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _openSearch() async {
     _revealControls();
-    final target = await Navigator.of(context).push<int>(MaterialPageRoute<int>(
-      builder: (_) => const ReaderSearchScreen(),
-    ));
+    final target = await Navigator.of(context).push<int>(
+      _readerPageRoute<int>((_) => const ReaderSearchScreen()),
+    );
     if (target != null) await _loadPage(target);
   }
 
@@ -243,6 +324,123 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  Future<void> _openAudio() async {
+    _revealControls();
+    final page = _page;
+    if (page == null || page.words.isEmpty) {
+      _showMessage('تعذر تحديد السورة الحالية للتلاوة');
+      return;
+    }
+    final surah = page.words.first.surah;
+    final surahName = _atlas?.surah(surah)?.arabic ?? 'السورة $surah';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ReaderAudioSheet(
+        surah: surah,
+        surahName: surahName,
+      ),
+    );
+  }
+
+  Future<void> _openMemorization() async {
+    _revealControls();
+    final page = _page;
+    if (page == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          void refresh() {
+            if (mounted) setState(() {});
+            setSheetState(() {});
+          }
+
+          return ReaderMemorizationSheet(
+            hasSelectedAyah: _selectedSurah != null && _selectedAyah != null,
+            revealEnabled: _revealEnabled,
+            revealPosition: _revealPosition,
+            revealStepCount: _revealStepCount,
+            maskedWords: page.maskWords().length,
+            hiddenWords: page.maskHidden().length,
+            maskMode: _maskMode,
+            onMaskModeChanged: (value) {
+              _maskMode = value;
+              refresh();
+            },
+            onMaskSelectedAyah: () {
+              final surah = _selectedSurah;
+              final ayah = _selectedAyah;
+              if (surah == null || ayah == null) return;
+              page.maskOptions(
+                blockColor: QvpColor.fromColor(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+              );
+              page.mask(T.ayah(surah, ayah), _maskMode);
+              refresh();
+            },
+            onMaskPage: () {
+              page.maskOptions(
+                blockColor: QvpColor.fromColor(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+              );
+              page.mask(T.page(), _maskMode);
+              refresh();
+            },
+            onRevealNext: () {
+              page.unmaskNext(1);
+              refresh();
+            },
+            onHideBack: () {
+              page.maskBack(1);
+              refresh();
+            },
+            onClearMask: () {
+              page.removeMask();
+              page.revealStop();
+              _revealEnabled = false;
+              _revealPosition = -1;
+              _revealStepCount = 0;
+              refresh();
+            },
+            onToggleReveal: () {
+              if (_revealEnabled) {
+                page.revealStop();
+                _revealEnabled = false;
+                _revealPosition = -1;
+                _revealStepCount = 0;
+              } else {
+                _revealStepCount = page.revealStart(
+                  lit: 2,
+                  grey: QvpColor.fromColor(
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                  ),
+                  ink: QvpColor.fromColor(
+                    Theme.of(context).colorScheme.onSurface,
+                  ),
+                  transitionMs: 150,
+                );
+                _revealPosition = -1;
+                _revealEnabled = true;
+              }
+              refresh();
+            },
+            onRevealPositionChanged: (value) {
+              _revealPosition = value.round();
+              page.revealGoto(_revealPosition);
+              refresh();
+            },
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _openToday() async {
     _revealControls();
     await showModalBottomSheet<void>(
@@ -255,22 +453,82 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  Future<void> _openKhatma() async {
+    _revealControls();
+    await Navigator.of(context).push<void>(
+      _readerPageRoute<void>(
+        (_) => ReaderKhatmaScreen(
+          currentPage: _pageNumber,
+          onContinue: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
   void _onBottomNavigation(int index) {
     _revealControls();
     switch (index) {
       case 0:
-        _showMessage('الملاحظات: سيتم ربطها بقاعدة الملاحظات المحلية.');
+        unawaited(_openLibrary(ReaderLibraryKind.note));
         break;
       case 1:
-        _showMessage('المفضلة: أضف آية إلى المفضلة من قائمة الآية.');
+        unawaited(_openLibrary(ReaderLibraryKind.favorite));
         break;
       case 2:
-        _showMessage('الفواصل المرجعية: إدارة العلامات المرجعية قيد الإعداد.');
+        unawaited(_openLibrary(ReaderLibraryKind.bookmark));
         break;
       case 3:
-        _showMessage('الختمة: تتبع تقدم الختمة قيد الإعداد.');
+        unawaited(_openKhatma());
         break;
     }
+  }
+
+  Future<void> _openLibrary(ReaderLibraryKind kind) async {
+    await Navigator.of(context).push<void>(
+      _readerPageRoute<void>(
+        (_) => ReaderLibraryScreen(
+          kind: kind,
+          onSelectPage: (page) => unawaited(_loadPage(page)),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveLibraryEntry({
+    required ReaderLibraryKind kind,
+    required int surah,
+    required int ayah,
+    required String text,
+  }) async {
+    var note = '';
+    if (kind == ReaderLibraryKind.note) {
+      final result = await showDialog<String>(
+        context: context,
+        builder: (_) => const ReaderNoteDialog(
+          title: 'إضافة ملاحظة للآية',
+          saveLabel: 'حفظ',
+        ),
+      );
+      if (result == null || result.isEmpty || !mounted) return;
+      note = result;
+    }
+
+    await ReaderLibraryStore.save(ReaderLibraryEntry(
+      id: ReaderLibraryStore.entryId(kind, surah, ayah),
+      kind: kind,
+      surah: surah,
+      ayah: ayah,
+      page: _pageNumber,
+      text: text,
+      note: note,
+      createdAt: DateTime.now(),
+    ));
+    if (!mounted) return;
+    _showMessage(switch (kind) {
+      ReaderLibraryKind.favorite => 'أُضيفت الآية إلى المفضلة',
+      ReaderLibraryKind.bookmark => 'تم حفظ الفاصل المرجعي',
+      ReaderLibraryKind.note => 'تم حفظ الملاحظة على هذا الجهاز',
+    });
   }
 
   @override
@@ -304,9 +562,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       } catch (error) {
         debugPrint('Tajweed scheme unavailable: $error');
       }
-      page = await _repository.loadPage(engine, 1);
+      final savedPage = await ReaderLibraryStore.lastPage();
+      page = await _repository.loadPage(engine, savedPage);
       try {
-        await _repository.attachLetters(page, 1);
+        await _repository.attachLetters(page, savedPage);
       } catch (error) {
         debugPrint('Letter layer unavailable for page 1: $error');
       }
@@ -329,8 +588,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _juzNumber = metadata.juzNumber;
         _divisions = metadata.divisions;
         _page = page;
+        _pageNumber = savedPage;
         _initializing = false;
       });
+      unawaited(ReadingPlanStore.recordPageRead(savedPage));
     } catch (error) {
       page?.dispose();
       tajweed?.dispose();
@@ -378,11 +639,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       setState(() {
         _page = next;
         _pageNumber = target;
+        _selectedSurah = null;
+        _selectedAyah = null;
+        _revealEnabled = false;
+        _revealPosition = -1;
+        _revealStepCount = 0;
         _surahName = metadata.surahName;
         _juzNumber = metadata.juzNumber;
         _divisions = metadata.divisions;
         _loadingPage = false;
       });
+      unawaited(ReaderLibraryStore.saveLastPage(target));
+      unawaited(ReadingPlanStore.recordPageRead(target));
 
       if (previous != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -434,8 +702,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFFFFCF1);
-    final ink = isDark ? const Color(0xFFECE7DC) : const Color(0xFF176B45);
+    final paper = isDark ? const Color(0xFF171C18) : const Color(0xFFF7F5F0);
+    final ink = isDark ? const Color(0xFFDCE5D8) : const Color(0xFF3A4B3A);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -449,6 +717,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 onPointerUp: _onPagePointerUp,
                 onPointerCancel: (_) {
                   _pointerDownPosition = null;
+                  _pointerMoved = false;
                   _longPressTimer?.cancel();
                   _longPressHandled = false;
                 },
@@ -466,18 +735,24 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 selectionEnabled: false,
                                 controller: _view,
                                 layout: QvpViewLayout(
-                                  padTop: _controlsVisible ? 106 : 42,
-                                  padBottom: _controlsVisible ? 184 : 70,
+                                  // The complete reader chrome overlays the canvas.
+                                  padTop: _controlsVisible ? 100 : 0,
+                                  padBottom: _controlsVisible ? 148 : 0,
                                   padSide: 0,
                                   gridLines: page.nLines,
                                   fillHeight: false,
                                 ),
                                 paper: paper,
                                 defaultInk: isDark
-                                    ? const Color(0xFFECE7DC)
-                                    : const Color(0xFF24201B),
+                                    ? const Color(0xFFE8EDE6)
+                                    : const Color(0xFF282D28),
                               ),
               ),
+              if (widget.warmth > 0 || widget.dim > 0)
+                Positioned.fill(child: IgnorePointer(child: Column(children: [
+                  if (widget.warmth > 0) Expanded(child: ColoredBox(color: Color.lerp(Colors.transparent, const Color(0xFFFFB45C), widget.warmth * .22)!)),
+                  if (widget.dim > 0) Expanded(child: ColoredBox(color: Colors.black.withValues(alpha: widget.dim))),
+                ]))),
               if (_loadingPage)
                 const Positioned(
                   top: 0,
@@ -490,68 +765,62 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
-                  child: KeyedSubtree(
-                    key: const ValueKey('reader-page-header'),
-                    child: ReaderPageHeader(
-                      surahName: _surahName,
-                      juzNumber: _juzNumber,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 42,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
                   ignoring: !_controlsVisible,
-                  child: AnimatedOpacity(
-                    key: const ValueKey('reader-top-controls'),
-                    opacity: _controlsVisible ? 1 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Material(
-                      color: paper.withValues(alpha: isDark ? .96 : .94),
-                      elevation: 2,
-                      child: _ReaderToolbar(
-                        ink: ink,
-                        onSettings: _openSettings,
-                        onCalendar: _openToday,
-                        onSearch: _openSearch,
-                        onMenu: _openNavigation,
-                        onTajweed: _toggleTajweed,
-                        tajweedEnabled: _tajweedEnabled,
+                  child: AnimatedSlide(
+                    offset: _controlsVisible ? Offset.zero : const Offset(0, -.045),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedOpacity(
+                      key: const ValueKey('reader-top-controls'),
+                      opacity: _controlsVisible ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Material(
+                      color: paper.withValues(alpha: isDark ? .97 : .96),
+                      elevation: 3,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          KeyedSubtree(
+                            key: const ValueKey('reader-page-header'),
+                            child: ReaderPageHeader(
+                              surahName: _surahName,
+                              juzNumber: _juzNumber,
+                            ),
+                          ),
+                          _ReaderToolbar(
+                            ink: ink,
+                            onSettings: _openSettings,
+                            onCalendar: _openToday,
+                            onSearch: _openSearch,
+                            onMenu: _openNavigation,
+                            onTajweed: _toggleTajweed,
+                            tajweedEnabled: _tajweedEnabled,
+                            onMemorization: _openMemorization,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
+              ),
               ),
               Positioned(
                 bottom: 0,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
-                  child: KeyedSubtree(
-                    key: const ValueKey('reader-page-footer'),
-                    child: ReaderPageFooter(
-                      pageNumber: _pageNumber,
-                      divisions: _divisions,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 70,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
                   ignoring: !_controlsVisible,
-                  child: AnimatedOpacity(
-                    key: const ValueKey('reader-bottom-controls'),
-                    opacity: _controlsVisible ? 1 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Material(
-                      color: paper.withValues(alpha: isDark ? .97 : .96),
-                      elevation: 3,
+                  child: AnimatedSlide(
+                    offset: _controlsVisible ? Offset.zero : const Offset(0, .045),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedOpacity(
+                      key: const ValueKey('reader-bottom-controls'),
+                      opacity: _controlsVisible ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Material(
+                      color: paper.withValues(alpha: isDark ? .98 : .97),
+                      elevation: 4,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -563,17 +832,29 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                               _revealControls();
                               unawaited(_loadPage(value.round()));
                             },
-                            onPlay: () {
+                            onPrevious: () {
                               _revealControls();
-                              _showMessage('تشغيل التلاوة الصوتية قيد الإعداد');
+                              unawaited(_loadPage(_pageNumber - 1));
                             },
+                            onNext: () {
+                              _revealControls();
+                              unawaited(_loadPage(_pageNumber + 1));
+                            },
+                            onPlay: () => unawaited(_openAudio()),
                           ),
-                          const SizedBox(height: 2),
+                          KeyedSubtree(
+                            key: const ValueKey('reader-page-footer'),
+                            child: ReaderPageFooter(
+                              pageNumber: _pageNumber,
+                              divisions: _divisions,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
+              ),
               ),
             ],
           ),
@@ -603,42 +884,114 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Future<void> _showAyahDetails(int surah, int ayah) async {
     final page = _page;
     if (page == null) return;
+    _selectedSurah = surah;
+    _selectedAyah = ayah;
     if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
     _wordHighlight = page.highlight(
       T.ayah(surah, ayah),
       const QvpHighlightStyle(
         mode: 'band',
-        band: '#176b5240',
+        band: '#8A9A8640',
         transitionMs: 160,
         layer: QvpLayer.selection,
       ),
     );
     final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
     if (!context.mounted) return;
+    final surahName = _atlas?.surah(surah)?.arabic ?? 'السورة $surah';
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('الآية $surah:$ayah',
-                  style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 12),
-              SelectableText(ayahText,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('التفسير'),
-              ),
-            ],
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              24 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تفاصيل الآية',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$surahName • الآية ${_arabicNumber(ayah)}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+                    child: SelectableText(
+                      ayahText,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            height: 2.1,
+                          ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.favorite,
+                        surah: surah,
+                        ayah: ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.star_outline_rounded),
+                      label: const Text('إضافة للمفضلة'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.bookmark,
+                        surah: surah,
+                        ayah: ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.bookmark_add_outlined),
+                      label: const Text('حفظ فاصل'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.note,
+                        surah: surah,
+                        ayah: ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.note_add_outlined),
+                      label: const Text('إضافة ملاحظة'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => _showMessage(
+                    'سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير',
+                  ),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('التفسير غير متاح بعد'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -648,47 +1001,102 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Future<void> _showWordDetails(QvpWordInfo word) async {
     final page = _page;
     if (page == null) return;
+    _selectedSurah = word.surah;
+    _selectedAyah = word.ayah;
     if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
     _wordHighlight = page.highlight(
       T.ayah(word.surah, word.ayah),
       const QvpHighlightStyle(
         mode: 'band',
-        band: '#176b5240',
+        band: '#8A9A8640',
         transitionMs: 160,
         layer: QvpLayer.selection,
       ),
     );
     final wordText = page.wordTextStandard(word.index);
     final ayahText = page.text('${word.surah}:${word.ayah}');
+    if (!context.mounted) return;
+    final surahName = _atlas?.surah(word.surah)?.arabic ?? 'السورة ${word.surah}';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('سورة ${word.surah} • الآية ${word.ayah} • الكلمة ${word.word}',
-                  style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 12),
-              SelectableText(wordText,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              24 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تفاصيل الكلمة',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$surahName • الآية ${_arabicNumber(word.ayah)} • الكلمة ${_arabicNumber(word.word)}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'الكلمة المحددة',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        SelectableText(
+                          wordText,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'الآية كاملة',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  ayahText,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 12),
-              SelectableText(ayahText,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('التفسير'),
-              ),
-            ],
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2.1),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => _showMessage(
+                    'سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير',
+                  ),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('التفسير غير متاح بعد'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -792,6 +1200,7 @@ class _ReaderToolbar extends StatelessWidget {
     required this.onMenu,
     required this.onTajweed,
     required this.tajweedEnabled,
+    required this.onMemorization,
   });
 
   final Color ink;
@@ -801,24 +1210,51 @@ class _ReaderToolbar extends StatelessWidget {
   final VoidCallback onMenu;
   final VoidCallback onTajweed;
   final bool tajweedEnabled;
+  final VoidCallback onMemorization;
+
+  Widget _action({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color? color,
+  }) => IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(icon, color: color ?? ink, size: 22),
+      );
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 64,
+        height: 54,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(children: [
-                IconButton(onPressed: onSettings, icon: Icon(Icons.settings, color: ink, size: 28), tooltip: 'الإعدادات'),
-                const SizedBox(width: 12),
-                IconButton(onPressed: onCalendar, icon: Icon(Icons.calendar_month_outlined, color: ink, size: 28), tooltip: 'الفهرس'),
-                const SizedBox(width: 8),
-                IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
-                IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
-              ]),
-              IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _action(tooltip: 'الإعدادات', icon: Icons.settings_outlined, onPressed: onSettings),
+                      _action(tooltip: 'ورد اليوم', icon: Icons.calendar_month_outlined, onPressed: onCalendar),
+                      _action(tooltip: 'بحث', icon: Icons.search_rounded, onPressed: onSearch),
+                      _action(
+                        tooltip: tajweedEnabled ? 'إيقاف ألوان التجويد' : 'تفعيل ألوان التجويد',
+                        icon: Icons.palette_outlined,
+                        onPressed: onTajweed,
+                        color: tajweedEnabled ? ink : ink.withValues(alpha: .4),
+                      ),
+                      _action(tooltip: 'التدريب على الحفظ', icon: Icons.psychology_outlined, onPressed: onMemorization),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _action(tooltip: 'الفهرس والتنقل', icon: Icons.toc_rounded, onPressed: onMenu),
             ],
           ),
         ),
@@ -831,6 +1267,8 @@ class _ReaderControls extends StatelessWidget {
     required this.paper,
     required this.pageNumber,
     required this.onPageChanged,
+    required this.onPrevious,
+    required this.onNext,
     required this.onPlay,
   });
 
@@ -838,48 +1276,62 @@ class _ReaderControls extends StatelessWidget {
   final Color paper;
   final int pageNumber;
   final ValueChanged<double> onPageChanged;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
   final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) => Container(
         color: paper,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Material(
-              color: const Color(0xFFF2E9DC),
-              borderRadius: BorderRadius.circular(22),
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(16),
                 onTap: onPlay,
                 child: SizedBox(
-                  height: 58,
+                  height: 48,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.play_arrow_rounded, color: ink, size: 38),
-                      const SizedBox(width: 22),
-                      Icon(Icons.keyboard_arrow_down, color: ink, size: 22),
-                      const SizedBox(width: 6),
-                      Text('علي جابر', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w600)),
+                      Icon(Icons.play_circle_outline_rounded,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                          size: 25),
+                      const SizedBox(width: 10),
+                      Text(
+                        'تشغيل التلاوة',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.menu_book_outlined, color: ink, size: 25),
+                IconButton(
+                  tooltip: 'الصفحة السابقة',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                  onPressed: pageNumber > 1 ? onPrevious : null,
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
                 Expanded(
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       activeTrackColor: ink,
-                      inactiveTrackColor: const Color(0xFFE4D9C9),
+                      inactiveTrackColor: Theme.of(context).colorScheme.outlineVariant,
                       thumbColor: ink,
-                      overlayColor: ink.withValues(alpha: 0.12),
-                      trackHeight: 8,
+                      overlayColor: ink.withValues(alpha: .12),
+                      trackHeight: 5,
                     ),
                     child: Slider(
                       min: 1,
@@ -892,13 +1344,22 @@ class _ReaderControls extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 34,
-                  child: Column(
-                    children: [
-                      Icon(Icons.undo_rounded, color: ink, size: 25),
-                      Text('$pageNumber', style: TextStyle(color: ink, fontSize: 11)),
-                    ],
+                  width: 58,
+                  child: Text(
+                    '${_arabicNumber(pageNumber)} / ٦٠٤',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'الصفحة التالية',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                  onPressed: pageNumber < 604 ? onNext : null,
+                  icon: const Icon(Icons.chevron_left_rounded),
                 ),
               ],
             ),
@@ -906,6 +1367,3 @@ class _ReaderControls extends StatelessWidget {
         ),
       );
 }
-
-
-

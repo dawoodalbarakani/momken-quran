@@ -21,8 +21,16 @@
 - Optional QVL letter layers, exact letter taps and Dar al-Maʿrifa tajweed coloring, with QTD manifest SHA-256 verification.
 - Arabic RTL, responsive page stage, persistent system/light/dark theme modes, loading and retry states.
 - Tap-to-reveal reader chrome with automatic four-second inactivity hiding; Quran page remains full-screen when controls are hidden.
-- Dedicated settings and local-search screens, a right-side 114-surah navigation panel, today-reading sheet, and Mushaf-style five-item bottom navigation.
+- Dedicated settings and local-search screens, a right-side navigation panel for 114 surahs, 30 juz and direct page jumps (including Arabic-Indic numerals), today-reading sheet, and Mushaf-style five-item bottom navigation.
+- Local reading library for verse favorites, bookmarks and personal notes, persisted on-device; library lists support navigation back to the saved page, note editing and deletion.
+- Last reading page is restored on the next launch; reading position is stored locally and constrained to the 604-page Mushaf.
+- Local khatma plans support 30, 45 and 60 days; unique pages opened during the plan contribute to completion progress.
+- Daily reading history records unique opened pages per calendar day and displays the latest seven days on the khatma screen; these are open events, not proof of full-page reading.
 - Word, ayah and exact-letter bottom sheets for QVP hit-test results.
+- Quran Engine memorisation mode: hide or block the selected ayah or the full page, reveal the next masked word, hide the previous word again, and clear the mask.
+- Progressive page recall: the engine dims the page and reveals a configurable two-word window, with a slider to move through the reveal steps.
+- Initial online surah playback through `just_audio 0.10.6` and the official MP3Quran v4 API, using a Hafs an Asim murattal recording; playback state, buffering, seeking and API errors are surfaced in an Arabic RTL bottom sheet.
+- Memorisation overlays are page-scoped and reset when the reader navigates to another page; the canonical Quran text and page data remain unchanged.
 
 ## Engine and data compatibility
 The engine and page data are independently versioned. This app pins:
@@ -59,7 +67,7 @@ flutter build web --wasm
 ```
 
 ## Status
-The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage and local text search are implemented on this branch; web remains CDN-backed. Audio and tafsir remain separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
+The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage, local text search, reading-library persistence, last-page restoration, khatma plans and daily reading history are implemented on this branch; web remains CDN-backed. Basic surah audio playback is implemented; reciter selection, repeat controls, background playback and verified ayah/word synchronization remain separate work. Tafsir remains separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
 
 ## Licensing
 Engine code, page data, KFGQPC artwork, tajweed schemes, fonts and the application each retain their own notices and terms. Review upstream notices before redistribution.

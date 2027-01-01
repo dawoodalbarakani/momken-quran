@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
+import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 const _surahNames = <String>[
@@ -18,35 +20,265 @@ const _surahNames = <String>[
 ];
 
 class ReaderSettingsScreen extends StatelessWidget {
-  const ReaderSettingsScreen({super.key, required this.themeMode, required this.onThemeModeChanged});
+  const ReaderSettingsScreen({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    required this.oledBlack,
+    required this.onOledBlackChanged,
+    required this.warmth,
+    required this.onWarmthChanged,
+    required this.dim,
+    required this.onDimChanged,
+  });
+
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool oledBlack;
+  final ValueChanged<bool> onOledBlackChanged;
+  final double warmth;
+  final ValueChanged<double> onWarmthChanged;
+  final double dim;
+  final ValueChanged<double> onDimChanged;
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('المظهر', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Card(child: Column(children: [
-            RadioListTile<ThemeMode>(value: ThemeMode.system, groupValue: themeMode, title: const Text('حسب إعدادات الجهاز'), secondary: const Icon(Icons.brightness_auto_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
-            RadioListTile<ThemeMode>(value: ThemeMode.light, groupValue: themeMode, title: const Text('الوضع الفاتح'), secondary: const Icon(Icons.light_mode_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
-            RadioListTile<ThemeMode>(value: ThemeMode.dark, groupValue: themeMode, title: const Text('الوضع الداكن'), secondary: const Icon(Icons.dark_mode_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
-          ])),
-          const SizedBox(height: 20),
-          Text('القراءة', style: Theme.of(context).textTheme.titleMedium),
-          const Card(child: ListTile(leading: Icon(Icons.menu_book_outlined), title: Text('مصحف حفص – المدينة المنورة'), subtitle: Text('رواية حفص عن عاصم • 604 صفحات'))),
-          const SizedBox(height: 12),
-          Text('معلومات التطبيق', style: Theme.of(context).textTheme.titleMedium),
-          const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('مصحف ممكن'), subtitle: Text('محرك العرض Quran.ws QVP'))),
-        ],
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final resolvedMode = isDark ? 'الوضع الداكن' : 'الوضع الفاتح';
+
+    Widget themeOption({
+      required ThemeMode mode,
+      required String title,
+      required String subtitle,
+      required IconData icon,
+    }) {
+      final selected = themeMode == mode;
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected
+              ? colors.primaryContainer.withValues(alpha: .48)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: RadioListTile<ThemeMode>(
+          value: mode,
+          groupValue: themeMode,
+          selected: selected,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+          secondary: Icon(icon, color: selected ? colors.primary : colors.onSurfaceVariant),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(subtitle),
+          onChanged: (value) {
+            if (value != null) onThemeModeChanged(value);
+          },
+          ),
+        ),
+      );
+    }
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الإعدادات'),
+          centerTitle: false,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            Text(
+              'تخصيص تجربة القراءة',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: colors.outlineVariant.withValues(alpha: .65)),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SvgPicture.asset(
+                          'assets/quran-assets/ayah-marker-hafs-kfgqpc-1441-mono.svg',
+                          key: const ValueKey('quran-theme-ornament'),
+                          fit: BoxFit.contain,
+                          colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                          semanticsLabel: 'زخرفة علامة الآية من مصحف المدينة',
+                        ),
+                        Text(
+                          '١',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مظهر المصحف',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'يتبع سمة التطبيق تلقائيًا',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: Text(
+                            resolvedMode,
+                            key: ValueKey(isDark),
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.auto_awesome_rounded, color: colors.primary),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'مظهر التطبيق',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  children: [
+                    themeOption(
+                      mode: ThemeMode.system,
+                      title: 'حسب إعدادات الجهاز',
+                      subtitle: 'يتغير تلقائيًا مع مظهر النظام',
+                      icon: Icons.brightness_auto_outlined,
+                    ),
+                    themeOption(
+                      mode: ThemeMode.light,
+                      title: 'الوضع الفاتح',
+                      subtitle: 'ألوان فاتحة ومريحة للقراءة نهارًا',
+                      icon: Icons.light_mode_outlined,
+                    ),
+                    themeOption(
+                      mode: ThemeMode.dark,
+                      title: 'الوضع الداكن',
+                      subtitle: 'ألوان داكنة للقراءة في الإضاءة المنخفضة',
+                      icon: Icons.dark_mode_outlined,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (isDark)
+              Card(child: SwitchListTile(
+                secondary: Icon(Icons.brightness_2_outlined, color: colors.primary),
+                title: const Text('أسود OLED'),
+                subtitle: const Text('خلفية سوداء خالصة للشاشات OLED عند تفعيل الوضع الداكن'),
+                value: oledBlack,
+                onChanged: onOledBlackChanged,
+              )),
+            const SizedBox(height: 18),
+            Text('راحة العين والشاشة', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Card(child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [Icon(Icons.thermostat_rounded, color: colors.primary), const SizedBox(width: 10), const Expanded(child: Text('دفء لون القراءة', style: TextStyle(fontWeight: FontWeight.w700))), Text('${(warmth * 100).round()}٪')]),
+                Slider(value: warmth, min: 0, max: 1, divisions: 20, label: '${(warmth * 100).round()}٪', onChanged: onWarmthChanged),
+                Row(children: [Icon(Icons.brightness_4_outlined, color: colors.primary), const SizedBox(width: 10), const Expanded(child: Text('تعتيم مساحة القراءة', style: TextStyle(fontWeight: FontWeight.w700))), Text('${(dim * 100).round()}٪')]),
+                Slider(value: dim, min: 0, max: .35, divisions: 14, label: '${(dim / .35 * 100).round()}٪', onChanged: onDimChanged),
+                Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: () { onWarmthChanged(0); onDimChanged(0); }, icon: const Icon(Icons.restart_alt), label: const Text('إعادة الضبط'))),
+              ]),
+            )),
+            const SizedBox(height: 18),
+            Text(
+              'إعدادات المصحف',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.menu_book_rounded, color: colors.primary),
+                    title: const Text('مصحف حفص – المدينة المنورة'),
+                    subtitle: const Text('رواية حفص عن عاصم • ٦٠٤ صفحات'),
+                  ),
+                  Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant),
+                  ListTile(
+                    leading: Icon(Icons.contrast_rounded, color: colors.primary),
+                    title: const Text('ألوان صفحات المصحف'),
+                    subtitle: Text('متزامنة مع مظهر التطبيق: $resolvedMode'),
+                    trailing: Icon(Icons.sync_rounded, color: colors.primary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'معلومات التطبيق',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.info_outline_rounded, color: colors.primary),
+                title: const Text('مصحف ممكن'),
+                subtitle: const Text('محرك العرض Quran.ws QVP'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'تُستخدم زخرفة علامة الآية من أصول Quran.ws، إصدار 0.3.0، لمصحف حفص – المدينة المنورة ١٤٤١هـ.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class ReaderSearchScreen extends StatefulWidget {
@@ -182,15 +414,23 @@ class ReaderNavigationPanel extends StatelessWidget {
     onSelectPage(page);
   }
 
+  Future<void> _openPagePicker(BuildContext context) async {
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (_) => _PageJumpDialog(initialPage: currentPage),
+    );
+    if (selected != null && context.mounted) _select(context, selected);
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: SafeArea(child: Material(
       color: Theme.of(context).colorScheme.surface,
       child: SizedBox(
-        width: MediaQuery.sizeOf(context).width * .88,
+        width: (MediaQuery.sizeOf(context).width.clamp(0, 440) * .92).toDouble(),
         child: DefaultTabController(
-          length: 2,
+          length: 3,
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 10),
@@ -202,7 +442,7 @@ class ReaderNavigationPanel extends StatelessWidget {
             ),
             TabBar(
               labelColor: Theme.of(context).colorScheme.primary,
-              tabs: const [Tab(text: 'السور'), Tab(text: 'الأجزاء')],
+              tabs: const [Tab(text: 'السور'), Tab(text: 'الأجزاء'), Tab(text: 'الصفحات')],
             ),
             Expanded(child: TabBarView(children: [
               ListView.builder(
@@ -238,6 +478,38 @@ class ReaderNavigationPanel extends StatelessWidget {
                     onTap: () => _select(context, page),
                   );
                 },
+              ),
+              ListView(
+                padding: const EdgeInsets.all(18),
+                children: [
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.menu_book_outlined),
+                      title: const Text('موضع القراءة الحالي'),
+                      subtitle: Text('الصفحة ${_arabicNumber(currentPage)} من ٦٠٤'),
+                      trailing: const Icon(Icons.check_circle_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => _openPagePicker(context),
+                    icon: const Icon(Icons.find_in_page_outlined),
+                    label: const Text('إدخال رقم الصفحة'),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('انتقال سريع', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  for (final page in [1, 100, 200, 300, 400, 500, 604])
+                    ListTile(
+                      dense: true,
+                      leading: CircleAvatar(child: Text(_arabicNumber(page))),
+                      title: Text('الصفحة ${_arabicNumber(page)}'),
+                      trailing: currentPage == page
+                          ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
+                          : null,
+                      onTap: () => _select(context, page),
+                    ),
+                ],
               ),
             ])),
             const Divider(height: 1),
@@ -282,6 +554,81 @@ String _arabicNumber(int value) {
 
 
 
+int? _parseMushafPage(String value) {
+  final normalized = value.trim().replaceAllMapped(
+    RegExp('[٠-٩]'),
+    (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) - 0x660 + 0x30),
+  );
+  final page = int.tryParse(normalized);
+  if (page == null || page < 1 || page > 604) return null;
+  return page;
+}
+
+class _PageJumpDialog extends StatefulWidget {
+  const _PageJumpDialog({required this.initialPage});
+
+  final int initialPage;
+
+  @override
+  State<_PageJumpDialog> createState() => _PageJumpDialogState();
+}
+
+class _PageJumpDialogState extends State<_PageJumpDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.initialPage}');
+  }
+
+  void _submit() {
+    final page = _parseMushafPage(_controller.text);
+    if (page == null) {
+      setState(() => _error = 'رقم الصفحة يجب أن يكون بين ١ و٦٠٤');
+      return;
+    }
+    Navigator.pop(context, page);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('الانتقال إلى صفحة'),
+          content: TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              labelText: 'رقم الصفحة',
+              helperText: 'أدخل رقمًا من ١ إلى ٦٠٤',
+              errorText: _error,
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: _submit,
+              child: const Text('انتقال'),
+            ),
+          ],
+        ),
+      );
+}
 class ReaderPageHeader extends StatelessWidget {
   const ReaderPageHeader({
     super.key,
@@ -293,33 +640,54 @@ class ReaderPageHeader extends StatelessWidget {
   final int juzNumber;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Theme.of(context).colorScheme.surface,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: .7), width: .7)),
+        ),
         child: SizedBox(
           height: 42,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
+                Icon(Icons.menu_book_rounded, size: 17, color: colors.primary),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     'سورة $surahName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .1,
+                    ),
                   ),
                 ),
-                Text(
-                  'الجزء ${_arabicNumber(juzNumber)}',
-                  style: Theme.of(context).textTheme.labelLarge,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'الجزء ${_arabicNumber(juzNumber)}',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class ReaderPageFooter extends StatelessWidget {
@@ -345,30 +713,45 @@ class ReaderPageFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final labels = divisions
         .map(_divisionLabel)
         .where((label) => label.isNotEmpty)
         .toList(growable: false);
     return Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: SizedBox(
-        width: double.infinity,
+      color: colors.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: .7), width: .7)),
+        ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
           child: Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 5,
+            spacing: 12,
+            runSpacing: 4,
             children: [
-              Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text('الصفحة ${_arabicNumber(pageNumber)}'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.auto_stories_outlined, size: 16, color: colors.primary),
+                  const SizedBox(width: 7),
+                  Text(
+                    'الصفحة ${_arabicNumber(pageNumber)}',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
               for (final label in labels)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(label),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
             ],
           ),
@@ -414,4 +797,389 @@ class _NavigationPanelAction extends StatelessWidget {
           ),
         ),
       );
+}
+
+class ReaderLibraryScreen extends StatefulWidget {
+  const ReaderLibraryScreen({
+    super.key,
+    required this.kind,
+    required this.onSelectPage,
+  });
+
+  final ReaderLibraryKind kind;
+  final ValueChanged<int> onSelectPage;
+
+  @override
+  State<ReaderLibraryScreen> createState() => _ReaderLibraryScreenState();
+}
+
+class _ReaderLibraryScreenState extends State<ReaderLibraryScreen> {
+  late Future<List<ReaderLibraryEntry>> _entries;
+
+  String get _title => switch (widget.kind) {
+        ReaderLibraryKind.favorite => 'الآيات المفضلة',
+        ReaderLibraryKind.bookmark => 'الفواصل المرجعية',
+        ReaderLibraryKind.note => 'ملاحظاتي',
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    _entries = ReaderLibraryStore.entries(kind: widget.kind);
+  }
+
+  Future<void> _editNote(ReaderLibraryEntry entry) async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => ReaderNoteDialog(
+        title: 'تعديل الملاحظة',
+        saveLabel: 'حفظ',
+        initialValue: entry.note,
+      ),
+    );
+    if (result == null || result.trim().isEmpty) return;
+    await ReaderLibraryStore.save(ReaderLibraryEntry(
+      id: entry.id,
+      kind: entry.kind,
+      surah: entry.surah,
+      ayah: entry.ayah,
+      page: entry.page,
+      text: entry.text,
+      note: result.trim(),
+      createdAt: DateTime.now(),
+    ));
+    if (!mounted) return;
+    setState(_reload);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم تحديث الملاحظة')),
+    );
+  }
+
+  Future<void> _remove(ReaderLibraryEntry entry) async {
+    await ReaderLibraryStore.remove(entry.id);
+    if (!mounted) return;
+    setState(_reload);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم حذف العنصر من مكتبتك')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: Text(_title)),
+          body: FutureBuilder<List<ReaderLibraryEntry>>(
+            future: _entries,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return const Center(child: Text('تعذر تحميل مكتبة القراءة المحلية'));
+              }
+              final entries = snapshot.data ?? const <ReaderLibraryEntry>[];
+              if (entries.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.kind == ReaderLibraryKind.favorite
+                              ? Icons.star_border_rounded
+                              : widget.kind == ReaderLibraryKind.bookmark
+                                  ? Icons.bookmark_border_rounded
+                                  : Icons.sticky_note_2_outlined,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(height: 12),
+                        Text('لا توجد عناصر محفوظة بعد',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'يمكنك إضافة آية إلى هذه القائمة من نافذة تفاصيل الآية أثناء القراءة.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: entries.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  return Card(
+                    child: ListTile(
+                      title: Text(
+                        entry.text.isEmpty ? 'السورة ${entry.surah} • الآية ${entry.ayah}' : entry.text,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 5),
+                          Text('السورة ${entry.surah} • الآية ${entry.ayah} • الصفحة ${entry.page}'),
+                          if (entry.note.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(entry.note, maxLines: 3, overflow: TextOverflow.ellipsis),
+                          ],
+                        ],
+                      ),
+                      isThreeLine: entry.note.isNotEmpty,
+                      onTap: () {
+                        Navigator.pop(context);
+                        widget.onSelectPage(entry.page);
+                      },
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (entry.kind == ReaderLibraryKind.note)
+                            IconButton(
+                              tooltip: 'تعديل الملاحظة',
+                              onPressed: () => _editNote(entry),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                          IconButton(
+                            tooltip: 'حذف',
+                            onPressed: () => _remove(entry),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      );
+}
+
+
+class ReaderNoteDialog extends StatefulWidget {
+  const ReaderNoteDialog({
+    super.key,
+    required this.title,
+    required this.saveLabel,
+    this.initialValue = '',
+  });
+
+  final String title;
+  final String saveLabel;
+  final String initialValue;
+
+  @override
+  State<ReaderNoteDialog> createState() => _ReaderNoteDialogState();
+}
+
+class _ReaderNoteDialogState extends State<ReaderNoteDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(widget.title),
+          content: TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              hintText: 'اكتب ملاحظتك الخاصة...',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: _save,
+              child: Text(widget.saveLabel),
+            ),
+          ],
+        ),
+      );
+}
+
+class ReaderMemorizationSheet extends StatelessWidget {
+  const ReaderMemorizationSheet({
+    super.key,
+    required this.hasSelectedAyah,
+    required this.revealEnabled,
+    required this.revealPosition,
+    required this.revealStepCount,
+    required this.maskedWords,
+    required this.hiddenWords,
+    this.maskMode = 'hide',
+    this.onMaskModeChanged,
+    required this.onMaskSelectedAyah,
+    required this.onMaskPage,
+    required this.onRevealNext,
+    required this.onHideBack,
+    required this.onClearMask,
+    required this.onToggleReveal,
+    required this.onRevealPositionChanged,
+  });
+
+  final bool hasSelectedAyah;
+  final bool revealEnabled;
+  final int revealPosition;
+  final int revealStepCount;
+  final int maskedWords;
+  final int hiddenWords;
+  final String maskMode;
+  final ValueChanged<String>? onMaskModeChanged;
+  final VoidCallback onMaskSelectedAyah;
+  final VoidCallback onMaskPage;
+  final VoidCallback onRevealNext;
+  final VoidCallback onHideBack;
+  final VoidCallback onClearMask;
+  final VoidCallback onToggleReveal;
+  final ValueChanged<double> onRevealPositionChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxPosition = revealStepCount > 1 ? revealStepCount - 1 : 1;
+    final position = revealPosition.clamp(0, maxPosition).toDouble();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'التدريب على الحفظ',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'استخدم الإخفاء التدريجي لاختبار الحفظ دون تغيير نص المصحف.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Text('طريقة الإخفاء'),
+                  const SizedBox(width: 12),
+                  DropdownButton<String>(
+                    value: maskMode,
+                    items: const [
+                      DropdownMenuItem(value: 'hide', child: Text('إخفاء')),
+                      DropdownMenuItem(value: 'block', child: Text('حجب')),
+                    ],
+                    onChanged: onMaskModeChanged == null
+                        ? null
+                        : (value) {
+                            if (value != null) onMaskModeChanged!(value);
+                          },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: hasSelectedAyah ? onMaskSelectedAyah : null,
+                    icon: const Icon(Icons.visibility_off_outlined),
+                    label: const Text('إخفاء الآية المحددة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onMaskPage,
+                    icon: const Icon(Icons.layers_clear_outlined),
+                    label: const Text('إخفاء الصفحة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onRevealNext,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('كشف الكلمة التالية'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onHideBack,
+                    icon: const Icon(Icons.undo_rounded),
+                    label: const Text('إخفاء الكلمة السابقة'),
+                  ),
+                  TextButton.icon(
+                    onPressed: onClearMask,
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('إلغاء الإخفاء'),
+                  ),
+                ],
+              ),
+              if (maskedWords > 0) ...[
+                const SizedBox(height: 8),
+                Text('$hiddenWords من $maskedWords كلمة مخفية'),
+              ],
+              const Divider(height: 28),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('التدريب على الصفحة'),
+                subtitle: const Text('إظهار نافذة صغيرة من الكلمات مع تعتيم بقية الصفحة'),
+                value: revealEnabled,
+                onChanged: (_) => onToggleReveal(),
+              ),
+              Row(
+                children: [
+                  const Text('التقدم'),
+                  Expanded(
+                    child: Slider(
+                      min: 0,
+                      max: maxPosition.toDouble(),
+                      divisions: revealStepCount > 1 ? revealStepCount - 1 : null,
+                      value: position,
+                      onChanged: revealEnabled && revealStepCount > 1
+                          ? onRevealPositionChanged
+                          : null,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 58,
+                    child: Text(
+                      revealEnabled && revealStepCount > 0
+                          ? '${revealPosition + 1}/${revealStepCount}'
+                          : '—',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

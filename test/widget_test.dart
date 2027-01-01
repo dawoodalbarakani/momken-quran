@@ -16,8 +16,36 @@ void main() {
       tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
       0,
     );
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('reader-top-controls')),
+        matching: find.byType(AnimatedSlide),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('reader-bottom-controls')),
+        matching: find.byType(AnimatedSlide),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
     expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('reader-top-controls')),
+        matching: find.byKey(const ValueKey('reader-page-header')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('reader-bottom-controls')),
+        matching: find.byKey(const ValueKey('reader-page-footer')),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tapAt(const Offset(180, 350));
     await tester.pump(const Duration(milliseconds: 200));
@@ -67,6 +95,33 @@ void main() {
     );
   });
 
+  testWidgets('a swipe that returns to its origin does not toggle reader controls', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    final gesture = await tester.startGesture(const Offset(180, 350));
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveBy(const Offset(-20, 0));
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+  });
+
+  testWidgets('reader app uses the approved earth-grounded light surface', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme?.scaffoldBackgroundColor, const Color(0xFFF7F5F0));
+    expect(app.darkTheme?.scaffoldBackgroundColor, const Color(0xFF171C18));
+  });
+
   testWidgets('app remains Arabic RTL and has full-screen reader overlays', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
@@ -109,6 +164,46 @@ void main() {
   });
 
 
+  testWidgets('page navigation accepts Arabic-Indic page numbers', (tester) async {
+    var selectedPage = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => Dialog(
+                child: SizedBox(
+                  height: 560,
+                  child: ReaderNavigationPanel(
+                    currentPage: 25,
+                    onSelectPage: (page) => selectedPage = page,
+                    onAction: _noopPage,
+                  ),
+                ),
+              ),
+            ),
+            child: const Text('open index'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open index'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الصفحات'));
+    await tester.pumpAndSettle();
+    expect(find.text('موضع القراءة الحالي'), findsOneWidget);
+
+    await tester.tap(find.text('إدخال رقم الصفحة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '٦٠٤');
+    await tester.tap(find.text('انتقال'));
+    await tester.pumpAndSettle();
+
+    expect(selectedPage, 604);
+  });
+
   testWidgets('page header shows the current surah and juz', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -142,11 +237,46 @@ void main() {
       home: ReaderSettingsScreen(
         themeMode: selected,
         onThemeModeChanged: (mode) => selected = mode,
+        oledBlack: false,
+        onOledBlackChanged: (_) {},
+        warmth: 0,
+        onWarmthChanged: (_) {},
+        dim: 0,
+        onDimChanged: (_) {},
       ),
     ));
 
     await tester.tap(find.text('الوضع الداكن'));
     expect(selected, ThemeMode.dark);
+  });
+
+  testWidgets('Mushaf appearance preview follows the active app brightness', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      themeMode: ThemeMode.dark,
+      home: ReaderSettingsScreen(
+        themeMode: ThemeMode.dark,
+        onThemeModeChanged: _noopTheme,
+        oledBlack: false,
+        onOledBlackChanged: (_) {},
+        warmth: 0,
+        onWarmthChanged: (_) {},
+        dim: 0,
+        onDimChanged: (_) {},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('quran-theme-ornament')), findsOneWidget);
+    expect(find.text('يتبع سمة التطبيق تلقائيًا'), findsOneWidget);
+    final appearanceSyncLabel = find.text('متزامنة مع مظهر التطبيق: الوضع الداكن');
+    await tester.scrollUntilVisible(
+      appearanceSyncLabel,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(appearanceSyncLabel, findsOneWidget);
   });
 
   testWidgets('search screen opens as a dedicated page', (tester) async {
@@ -175,8 +305,104 @@ void main() {
     expect(find.text('ورد اليوم'), findsOneWidget);
     expect(find.text('آخر صفحة مفتوحة: 25 من 604'), findsOneWidget);
   });
+
+  testWidgets('note editor returns trimmed text and can be dismissed safely', (tester) async {
+    String? saved;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () async {
+              saved = await showDialog<String>(
+                context: context,
+                builder: (_) => const ReaderNoteDialog(
+                  title: 'إضافة ملاحظة',
+                  saveLabel: 'حفظ',
+                ),
+              );
+            },
+            child: const Text('فتح المحرر'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('فتح المحرر'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  ملاحظة اختبار  ');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(saved, 'ملاحظة اختبار');
+
+    await tester.tap(find.text('فتح المحرر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('memorisation controls expose page and selected-ayah masking plus reveal actions', (tester) async {
+    var maskPage = 0;
+    var maskAyah = 0;
+    var revealNext = 0;
+    var hideBack = 0;
+    var clearMask = 0;
+    var toggleReveal = 0;
+    double? revealPosition;
+    var maskMode = 'hide';
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderMemorizationSheet(
+          hasSelectedAyah: true,
+          revealEnabled: true,
+          revealPosition: 0,
+          revealStepCount: 5,
+          maskedWords: 12,
+          hiddenWords: 8,
+          maskMode: maskMode,
+          onMaskModeChanged: (value) => maskMode = value,
+          onMaskSelectedAyah: () => maskAyah++,
+          onMaskPage: () => maskPage++,
+          onRevealNext: () => revealNext++,
+          onHideBack: () => hideBack++,
+          onClearMask: () => clearMask++,
+          onToggleReveal: () => toggleReveal++,
+          onRevealPositionChanged: (value) => revealPosition = value,
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('إخفاء').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حجب').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إخفاء الآية المحددة'));
+    await tester.tap(find.text('إخفاء الصفحة'));
+    await tester.tap(find.text('كشف الكلمة التالية'));
+    await tester.tap(find.text('إخفاء الكلمة السابقة'));
+    await tester.tap(find.text('إلغاء الإخفاء'));
+    await tester.tap(find.text('التدريب على الصفحة'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Slider), const Offset(48, 0));
+    await tester.pumpAndSettle();
+
+    expect(revealPosition, isNotNull);
+    expect(maskAyah, 1);
+    expect(maskPage, 1);
+    expect(revealNext, 1);
+    expect(hideBack, 1);
+    expect(clearMask, 1);
+    expect(toggleReveal, 1);
+    expect(maskMode, 'block');
+    expect(find.text('8 من 12 كلمة مخفية'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
 
 void _noop() {}
 
 void _noopPage(int _) {}
+
+void _noopTheme(ThemeMode mode) {}
