@@ -136,6 +136,46 @@ void main() {
   });
 
 
+  testWidgets('page navigation accepts Arabic-Indic page numbers', (tester) async {
+    var selectedPage = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => Dialog(
+                child: SizedBox(
+                  height: 560,
+                  child: ReaderNavigationPanel(
+                    currentPage: 25,
+                    onSelectPage: (page) => selectedPage = page,
+                    onAction: _noopPage,
+                  ),
+                ),
+              ),
+            ),
+            child: const Text('open index'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open index'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الصفحات'));
+    await tester.pumpAndSettle();
+    expect(find.text('موضع القراءة الحالي'), findsOneWidget);
+
+    await tester.tap(find.text('إدخال رقم الصفحة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '٦٠٤');
+    await tester.tap(find.text('انتقال'));
+    await tester.pumpAndSettle();
+
+    expect(selectedPage, 604);
+  });
+
   testWidgets('page header shows the current surah and juz', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
