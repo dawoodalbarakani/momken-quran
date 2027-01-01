@@ -16,6 +16,20 @@ void main() {
       tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
       0,
     );
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('reader-top-controls')),
+        matching: find.byType(AnimatedSlide),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('reader-bottom-controls')),
+        matching: find.byType(AnimatedSlide),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
     expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
     expect(
@@ -230,6 +244,26 @@ void main() {
     expect(selected, ThemeMode.dark);
   });
 
+  testWidgets('Mushaf appearance preview follows the active app brightness', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      themeMode: ThemeMode.dark,
+      home: ReaderSettingsScreen(
+        themeMode: ThemeMode.dark,
+        onThemeModeChanged: _noopTheme,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('quran-theme-ornament')), findsOneWidget);
+    expect(find.text('يتبع سمة التطبيق تلقائيًا'), findsOneWidget);
+    expect(
+      find.text('متزامنة مع مظهر التطبيق: الوضع الداكن'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('search screen opens as a dedicated page', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ReaderSearchScreen()));
     expect(find.text('البحث في القرآن الكريم'), findsOneWidget);
@@ -355,3 +389,5 @@ void main() {
 void _noop() {}
 
 void _noopPage(int _) {}
+
+void _noopTheme(ThemeMode mode) {}
