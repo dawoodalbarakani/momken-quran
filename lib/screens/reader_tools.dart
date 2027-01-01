@@ -480,6 +480,7 @@ class ReaderSearchScreen extends StatefulWidget {
   const ReaderSearchScreen({super.key, this.currentPage, this.currentPageNumber = 1});
   final QvpPage? currentPage;
   final int currentPageNumber;
+
   @override
   State<ReaderSearchScreen> createState() => _ReaderSearchScreenState();
 }
@@ -505,6 +506,7 @@ class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
             'text': match.text,
             'page': widget.currentPageNumber,
             'ayah': '${word.surah}:${word.ayah}',
+            'surah': word.surah,
             'wordIndex': match.word,
           };
         }).toList(growable: false);
@@ -519,70 +521,189 @@ class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
     }
   }
 
+  String _surahName(Map<String, Object?> item) {
+    final surah = item['surah'];
+    if (surah is int && surah > 0 && surah <= _surahNames.length) {
+      return _surahNames[surah - 1];
+    }
+    final ayah = item['ayah']?.toString() ?? '';
+    final index = ayah.indexOf(':');
+    final number = index > 0 ? int.tryParse(ayah.substring(0, index)) : null;
+    if (number != null && number > 0 && number <= _surahNames.length) {
+      return _surahNames[number - 1];
+    }
+    return 'نتيجة البحث';
+  }
+
+  String _arabicDigits(String value) => value.replaceAllMapped(
+    RegExp(r'[0-9]'),
+    (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
+  );
+
   @override
   void dispose() { _controller.dispose(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('البحث في القرآن الكريم')),
-      body: Column(children: [
-        if (widget.currentPage != null)
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 12, top: 4),
-              child: TextButton.icon(
-                onPressed: () => setState(() {
-                  _searchCurrentPage = !_searchCurrentPage;
-                  _results = const [];
-                  _error = null;
-                }),
-                icon: Icon(_searchCurrentPage ? Icons.menu_book : Icons.auto_stories),
-                label: Text(_searchCurrentPage ? 'بحث في الصفحة الحالية' : 'بحث في كامل المصحف'),
-              ),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: SearchBar(
-            controller: _controller,
-            hintText: 'ابحث في آيات القرآن',
-            leading: const Icon(Icons.search),
-            trailing: [IconButton(onPressed: _search, icon: const Icon(Icons.arrow_forward))],
-            onSubmitted: (_) => _search(),
-          ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: colors.surface,
+        appBar: AppBar(
+          title: const Text('البحث في القرآن الكريم'),
+          centerTitle: false,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: colors.surface,
         ),
-        if (_searching) const LinearProgressIndicator(),
-        if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text('تعذر إكمال البحث: $_error')),
-        if (!_searching && _results.isEmpty && _error == null)
-          const Expanded(child: Center(child: Text('اكتب كلمة أو عبارة للبحث في النص القرآني المحلي.'))),
-        if (_results.isNotEmpty)
-          Expanded(child: ListView.separated(
-            itemCount: _results.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final item = _results[index];
-              final page = item['page'] as int;
-              final ayah = item['ayah'] as String?;
-              return ListTile(
-                title: Text(item['text'] as String, textAlign: TextAlign.right),
-                subtitle: Text('الآية ${ayah ?? 'غير محددة'} • الصفحة $page'),
-                trailing: const Icon(Icons.chevron_left),
-                onTap: () => Navigator.pop(
-                  context,
-                  ReaderSearchSelection(
-                    page: page,
-                    wordIndex: item['wordIndex'] as int?,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.currentPage != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 16, top: 2),
+                  child: TextButton.icon(
+                    onPressed: () => setState(() {
+                      _searchCurrentPage = !_searchCurrentPage;
+                      _results = const [];
+                      _error = null;
+                    }),
+                    icon: Icon(_searchCurrentPage ? Icons.menu_book : Icons.auto_stories),
+                    label: Text(_searchCurrentPage ? 'بحث في الصفحة الحالية' : 'بحث في كامل المصحف'),
                   ),
                 ),
-              );
-            },
-          )),
-      ]),
-    ),
-  );
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+              child: SearchBar(
+                controller: _controller,
+                hintText: 'ابحث في آيات القرآن',
+                leading: Icon(Icons.search_rounded, color: colors.primary),
+                trailing: [
+                  IconButton(
+                    tooltip: 'بحث',
+                    onPressed: _search,
+                    icon: Icon(Icons.arrow_forward_rounded, color: colors.primary),
+                  ),
+                ],
+                elevation: const WidgetStatePropertyAll(0),
+                backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerLow),
+                shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: colors.outlineVariant.withValues(alpha: .55)),
+                )),
+                onSubmitted: (_) => _search(),
+              ),
+            ),
+            if (_searching) const LinearProgressIndicator(minHeight: 2),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Text('تعذر إكمال البحث: $_error', style: textTheme.bodyMedium),
+              ),
+            if (!_searching && _results.isEmpty && _error == null)
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Text(
+                      'اكتب كلمة أو عبارة للبحث في النص القرآني المحلي.',
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ),
+            if (_results.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 7, 18, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text('الآيات (${_arabicDigits(_results.length.toString())})',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        )),
+                    ),
+                    Text(_searchCurrentPage
+                      ? 'الصفحة ${_arabicDigits(widget.currentPageNumber.toString())}'
+                      : 'نتائج البحث',
+                      style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+                  itemCount: _results.length,
+                  separatorBuilder: (_, _) => Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: colors.outlineVariant.withValues(alpha: .22),
+                  ),
+                  itemBuilder: (context, index) {
+                    final item = _results[index];
+                    final page = item['page'] as int;
+                    final ayah = item['ayah'] as String?;
+                    final surahName = _surahName(item);
+                    final ayahNumber = ayah != null && ayah.contains(':')
+                      ? ayah.split(':').last : ayah ?? '';
+                    return InkWell(
+                      onTap: () => Navigator.pop(context, ReaderSearchSelection(
+                        page: page,
+                        wordIndex: item['wordIndex'] as int?,
+                      )),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 17, 22, 19),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: Text('$surahName: ${_arabicDigits(ayahNumber)}',
+                                    style: textTheme.titleMedium?.copyWith(
+                                      color: colors.onSurface,
+                                      fontWeight: FontWeight.w800,
+                                    )),
+                                ),
+                                Text(_arabicDigits(page.toString()),
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  )),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              item['text'] as String,
+                              textAlign: TextAlign.right,
+                              textDirection: TextDirection.rtl,
+                              style: textTheme.titleLarge?.copyWith(
+                                height: 1.85,
+                                fontWeight: FontWeight.w500,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class ReaderTodaySheet extends StatelessWidget {
