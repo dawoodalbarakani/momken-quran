@@ -14,7 +14,7 @@ void main() {
     final plan = await ReadingPlanStore.activePlan();
     expect(plan, isNotNull);
     expect(plan!.durationDays, 30);
-    expect(plan.pagesPerDay, 21);
+    expect(plan.pagesPerDay, closeTo(20.13, 0.01));
     expect(plan.pagesRemaining, 604);
     expect(plan.dayNumberAt(DateTime(2027, 1, 2)), 2);
     expect(plan.endsAt, DateTime(2027, 1, 31));
@@ -45,10 +45,11 @@ void main() {
     expect(days.map((day) => day.pagesRead).toList(), [2, 1]);
   });
 
-  test('pages read before the khatma start are not counted in its progress', () async {
+  test('pages read before or after the khatma dates are not counted in its progress', () async {
     await ReadingPlanStore.recordPageRead(10, now: DateTime(2026, 12, 31));
     await ReadingPlanStore.startPlan(60, now: DateTime(2027, 1, 1));
     await ReadingPlanStore.recordPageRead(11, now: DateTime(2027, 1, 1));
+    await ReadingPlanStore.recordPageRead(12, now: DateTime(2027, 3, 5));
 
     expect((await ReadingPlanStore.activePlan())!.pagesRead, {11});
     final days = await ReadingPlanStore.dailyProgress(
