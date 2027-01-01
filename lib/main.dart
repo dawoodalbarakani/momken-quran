@@ -1512,17 +1512,37 @@ class _ErrorState extends StatelessWidget {
               children: [
                 const Icon(Icons.cloud_off_outlined, size: 48),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'تعذر تحميل بيانات المصحف',
-                  style: TextStyle(fontSize: 20),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                SelectableText(
-                  error.toString(),
+                const Text(
+                  'تحقق من اتصال الإنترنت ثم أعد المحاولة. يحتاج إصدار الويب إلى اتصال لتحميل صفحات المصحف.',
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 8),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('تفاصيل تقنية'),
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 140),
+                      child: SingleChildScrollView(
+                        child: SelectableText(
+                          error.toString(),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh),
