@@ -24,6 +24,20 @@ void main() {
       expect(theme.colorScheme.onSurface, MomkenQuranTheme.darkInk);
     });
 
+    test('interactive controls use consistent accessible touch targets', () {
+      for (final theme in [
+        MomkenQuranTheme.light(),
+        MomkenQuranTheme.dark(),
+        MomkenQuranTheme.dark(oledBlack: true),
+      ]) {
+        expect(theme.filledButtonTheme.style?.minimumSize?.resolve({}), const Size(48, 48));
+        expect(theme.outlinedButtonTheme.style?.minimumSize?.resolve({}), const Size(48, 48));
+        expect(theme.iconButtonTheme.style?.minimumSize?.resolve({}), const Size(48, 48));
+        expect(theme.sliderTheme.activeTrackColor, theme.colorScheme.primary);
+        expect(theme.bottomSheetTheme.backgroundColor, theme.colorScheme.surface);
+      }
+    });
+
     test('OLED option changes dark surfaces to true black', () {
       final theme = MomkenQuranTheme.dark(oledBlack: true);
 

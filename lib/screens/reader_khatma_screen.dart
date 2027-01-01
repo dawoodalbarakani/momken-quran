@@ -45,7 +45,11 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
 
   @override
-  Widget build(BuildContext context) => Directionality(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
           appBar: AppBar(title: const Text('الختمة وتقدم القراءة')),
@@ -77,7 +81,11 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
                             Text('ختمة ${plan.durationDays} يومًا',
                                 style: Theme.of(context).textTheme.titleMedium),
                             const SizedBox(height: 12),
-                            LinearProgressIndicator(value: plan.completion.clamp(0.0, 1.0)),
+                            LinearProgressIndicator(
+                              value: plan.completion.clamp(0.0, 1.0),
+                              color: colors.primary,
+                              backgroundColor: colors.surfaceContainerHighest,
+                            ),
                             const SizedBox(height: 8),
                             Text('سُجل فتح ${plan.pagesRead.length} من 604 صفحة'),
                             Text('صفحات لم تُفتح ضمن الخطة: ${plan.pagesRemaining} • المعدل المستهدف: ${plan.pagesPerDay.toStringAsFixed(1)} صفحة يوميًا'),
@@ -120,16 +128,14 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
                         subtitle: Text('${day.pagesRead} صفحة تم فتحها'),
                         trailing: Icon(
                           day.pagesRead > 0 ? Icons.check_circle_outline : Icons.radio_button_unchecked,
-                          color: day.pagesRead > 0
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.outline,
+                          color: day.pagesRead > 0 ? colors.primary : colors.outline,
                         ),
                       ),
                     ),
                   const SizedBox(height: 8),
                   const Text(
                     'يعتمد هذا المؤشر على الصفحات التي فُتحت داخل التطبيق، وليس تأكيدًا بأن الصفحة قُرئت بالكامل. تُحفظ الإحصاءات محليًا على هذا الجهاز.',
-                    style: TextStyle(fontSize: 12),
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ],
               );
@@ -137,4 +143,5 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
           ),
         ),
       );
+  }
 }

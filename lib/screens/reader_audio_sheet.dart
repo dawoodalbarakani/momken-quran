@@ -86,6 +86,9 @@ class _ReaderAudioSheetState extends State<ReaderAudioSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
@@ -98,16 +101,14 @@ class _ReaderAudioSheetState extends State<ReaderAudioSheet> {
             children: [
               Text(
                 'تلاوة سورة ${widget.surahName}',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
               ),
               const SizedBox(height: 6),
               Text(
                 '$_reciterName • حفص عن عاصم • مرتّل',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 18),
               StreamBuilder<PlayerState>(
@@ -123,11 +124,11 @@ class _ReaderAudioSheetState extends State<ReaderAudioSheet> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton(
-                        tooltip: 'إيقاف',
+                        tooltip: 'إيقاف التلاوة',
                         onPressed: _audioUrl == null
                             ? null
                             : () => _player.stop(),
-                        icon: const Icon(Icons.stop_circle_outlined),
+                        icon: const Icon(Icons.stop_circle_outlined, semanticLabel: 'إيقاف التلاوة'),
                         iconSize: 34,
                       ),
                       const SizedBox(width: 18),
@@ -203,16 +204,14 @@ class _ReaderAudioSheetState extends State<ReaderAudioSheet> {
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: colors.error),
                   textAlign: TextAlign.center,
                 ),
               ],
               const SizedBox(height: 8),
               Text(
                 'يتم بث الصوت من خوادم MP3Quran؛ يلزم اتصال بالإنترنت. اختيار القارئ والتكرار ومزامنة الآيات مراحل لاحقة.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
             ],
