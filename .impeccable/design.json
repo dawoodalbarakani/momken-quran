@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T00:00:00.000Z",
+  "title": "Design System: Momken Quran",
+  "extensions": {
+    "colorMeta": {
+      "olive": {
+        "role": "primary",
+        "displayName": "Quiet Olive"
+      },
+      "olive-deep": {
+        "role": "primary",
+        "displayName": "Deep Olive"
+      },
+      "olive-soft": {
+        "role": "primary",
+        "displayName": "Soft Olive"
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Warm Ivory"
+      },
+      "ivory-surface": {
+        "role": "neutral",
+        "displayName": "Ivory Surface"
+      },
+      "ivory-low": {
+        "role": "neutral",
+        "displayName": "Low Ivory"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Botanical Ink"
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Quiet Border"
+      },
+      "dark-green": {
+        "role": "neutral",
+        "displayName": "Deep Madinah Green"
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Surface"
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink"
+      },
+      "dark-olive": {
+        "role": "primary",
+        "displayName": "Pale Olive"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "reader-route",
+        "value": "260ms easeOutCubic",
+        "purpose": "Subtle fade and short vertical transition when opening reader utility screens."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "The Contemporary Madinah Mushaf",
+    "overview": "The interface feels like a quiet, contemporary companion to the Madinah Mushaf: reverent, restrained and warm. Reading surfaces stay flat; utility surfaces use subtle tonal separation. Quran Engine/QVP remains the authority for Quran page rendering.",
+    "keyCharacteristics": [
+      "Calm olive, warm ivory and deep botanical ink.",
+      "Flat reading surfaces with thin, quiet borders.",
+      "Gentle tonal layering for lists, sheets and utility panels.",
+      "Material 3 interaction patterns with Arabic-first RTL layout.",
+      "Existing QVP page rendering remains authoritative."
+    ],
+    "rules": [
+      {
+        "name": "The Olive Restraint Rule",
+        "body": "Olive is an orientation and interaction color, not a page-filling decoration. Preserve generous neutral space around it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readability Rule",
+        "body": "Preserve system text scaling; do not replace scalable Material text roles with fixed pixel-sized text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Reader Rule",
+        "body": "Do not add elevation to the reading surface to make it feel more interactive.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use semantic Material 3 color roles for all new application surfaces.",
+      "Do keep the reader visually quiet with flat surfaces and fine outlines.",
+      "Do use tonal surface containers to distinguish lists, sheets and utility groups.",
+      "Do preserve RTL through directional layout APIs.",
+      "Do validate light, dark, OLED, text scaling and RTL/LTR behavior."
+    ],
+    "donts": [
+      "Don't apply app-theme colors to Quran Engine/QVP glyphs or page artwork.",
+      "Don't add heavy shadows or decorative gradients to the reader.",
+      "Don't hardcode new color literals in individual widgets when a semantic theme role exists.",
+      "Don't use non-directional left/right geometry for language-aware layout."
+    ]
+  }
+}

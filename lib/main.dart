@@ -11,6 +11,7 @@ import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:momken_quran/screens/reader_audio_sheet.dart';
 import 'package:momken_quran/screens/reader_khatma_screen.dart';
+import 'package:momken_quran/theme/momken_quran_theme.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
@@ -65,58 +66,8 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF3A4B3A),
-          brightness: Brightness.light,
-          surface: const Color(0xFFF7F5F0),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF7F5F0),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF7F5F0),
-          foregroundColor: Color(0xFF263528),
-          surfaceTintColor: Colors.transparent,
-          centerTitle: false,
-        ),
-        cardTheme: CardThemeData(
-          color: const Color(0xFFFFFFFF),
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFFD3CEC4)),
-          ),
-        ),
-        dividerTheme: const DividerThemeData(color: Color(0xFFD3CEC4)),
-        snackBarTheme: const SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-        ),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF8A9A86),
-          brightness: Brightness.dark,
-        ),
-        scaffoldBackgroundColor: _oledBlack ? Colors.black : const Color(0xFF171C18),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF171C18),
-          surfaceTintColor: Colors.transparent,
-        ),
-        cardTheme: CardThemeData(
-          color: _oledBlack ? const Color(0xFF080808) : const Color(0xFF222A23),
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFF3B463C)),
-          ),
-        ),
-        snackBarTheme: const SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-        ),
-      ),
+      theme: MomkenQuranTheme.light(),
+      darkTheme: MomkenQuranTheme.dark(oledBlack: _oledBlack),
       themeMode: _themeMode,
       home: MushafReaderScreen(
         themeMode: _themeMode,
