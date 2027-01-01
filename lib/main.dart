@@ -475,10 +475,20 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Future<void> _openSearch() async {
     _revealControls();
-    final target = await Navigator.of(context).push<int>(
-      _readerPageRoute<int>((_) => const ReaderSearchScreen()),
+    final target = await Navigator.of(context).push<ReaderSearchSelection>(
+      _readerPageRoute<ReaderSearchSelection>((_) => ReaderSearchScreen(
+        currentPage: _page,
+        currentPageNumber: _pageNumber,
+      )),
     );
-    if (target != null) await _loadPage(target);
+    if (target == null) return;
+    if (target.page != _pageNumber) await _loadPage(target.page);
+    final wordIndex = target.wordIndex;
+    final page = _page;
+    if (wordIndex != null && page != null &&
+        wordIndex >= 0 && wordIndex < page.words.length) {
+      await _showWordDetails(page.words[wordIndex]);
+    }
   }
 
   Future<void> _openNavigation() async {
