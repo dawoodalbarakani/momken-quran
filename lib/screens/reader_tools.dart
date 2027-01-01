@@ -33,6 +33,7 @@ class ReaderSettingsScreen extends StatelessWidget {
     required this.onDimChanged,
     this.qvpSettings = const QvpReaderSettings(),
     this.onQvpSettingsChanged,
+    this.onShowTajweedLegend,
   });
 
   final ThemeMode themeMode;
@@ -45,6 +46,7 @@ class ReaderSettingsScreen extends StatelessWidget {
   final ValueChanged<double> onDimChanged;
   final QvpReaderSettings qvpSettings;
   final ValueChanged<QvpReaderSettings>? onQvpSettingsChanged;
+  final VoidCallback? onShowTajweedLegend;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +290,14 @@ class ReaderSettingsScreen extends StatelessWidget {
                   subtitle: const Text('تُطبق عند توفر طبقة الحروف وملف التجويد المطابق'),
                   value: qvpSettings.tajweedEnabled,
                   onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(tajweedEnabled: value)),
+                ),
+                ListTile(
+                  key: const ValueKey('qvp-tajweed-legend'),
+                  leading: Icon(Icons.info_outline_rounded, color: colors.primary),
+                  title: const Text('دليل ألوان التجويد'),
+                  subtitle: const Text('معاني الألوان وأسماء الأحكام من ملف دار المعرفة'),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: onShowTajweedLegend,
                 ),
                 const Divider(height: 1),
                 SwitchListTile.adaptive(

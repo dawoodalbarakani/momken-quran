@@ -7,13 +7,13 @@
 - The page layout is a verified source asset, not re-typeset from generated text.
 
 ## 2. Pinned QVP release
-- Engine wrapper: `qvp_flutter 0.8.0`.
-- Page-data release: `qvp/v0.9.0/` (immutable CDN version).
-- Release metadata: `VERSION.json`.
-- Required files: `NNN.qvp`, `NNN.words.json`, `atlas.qva`.
-- The metadata `files` map contains SHA-256 digests. Each downloaded file must match its digest before QVP decodes it.
-- `format_version` must be 1 and page count must be 604.
-- Do not load `ornaments.qvo` from data v0.9.0 with engine 0.8.0. Upstream specifies that v0.9.0 ornaments require engine 0.13.0 or newer. The page files themselves do not depend on the ornament set; the initial integration uses the decorations embedded in the page files.
+- Engine wrapper: `qvp_flutter 1.0.2`.
+- Page-data release: `qvp/v1.1.0/hafs-kfgqpc-1441` (immutable release, QVP format 2).
+- Expected corpus: 604 `.qvp` page files plus `atlas.qva`; the manifest records SHA-256 digests and byte lengths for the published files.
+- Native Android/iOS builds verify the complete page archive digest, then verify each extracted file against `VERSION.json` before decoding.
+- The pinned page manifest does **not** include a complete set of `NNN.qvl` letter layers. The upstream data release exposes a standalone `042.qvl` sample, which is not sufficient for all-page letter interaction or tajweed colouring. The app must not claim full letter support until a complete set is obtained and each layer is proven to match its exact QVP page.
+- The Dar al-Maʿrifa tajweed scheme is pinned separately at `v0.6.0` and verified against its own SHA-256 metadata and the `hafs-kfgqpc-1441` edition.
+- Do not enable ornament dressing from an arbitrary `.qvo` file. The set must match both the pinned engine and the page-data release, and its embedded/source licence must be reviewed first.
 
 Upstream references:
 - https://github.com/quran-ws/quran-engine

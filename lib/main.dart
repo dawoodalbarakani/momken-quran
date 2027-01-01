@@ -201,6 +201,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   @override
   void didUpdateWidget(covariant MushafReaderScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.qvpSettings.zoomMode != widget.qvpSettings.zoomMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyQvpZoomMode();
+      });
+    }
     if (oldWidget.qvpSettings.tajweedEnabled != widget.qvpSettings.tajweedEnabled) {
       _tajweedEnabled = widget.qvpSettings.tajweedEnabled;
       final page = _page;
@@ -213,6 +218,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       }
     }
   }
+  void _applyQvpZoomMode() {
+    final mode = switch (widget.qvpSettings.zoomMode) {
+      'continuous' => QvpZoomMode.continuous,
+      'magnify' => QvpZoomMode.magnify,
+      _ => QvpZoomMode.stepped,
+    };
+    _qvpViewKey.currentState?.setZoomMode(mode);
+  }
+
   void _scheduleControlsHide() {
     _controlsTimer?.cancel();
     _controlsTimer = Timer(const Duration(seconds: 4), () {
@@ -626,6 +640,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _page = page;
         _pageNumber = savedPage;
         _initializing = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyQvpZoomMode();
       });
       unawaited(ReadingPlanStore.recordPageRead(savedPage));
     } catch (error) {

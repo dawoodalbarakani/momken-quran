@@ -73,7 +73,7 @@
 4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
 5. **Add passage previews for ayah cards.** Evaluate `QvpPassage` as a separate compact component; do not replace the full-page QVP reader.
 6. **Evaluate ornaments and export independently.** Require verified redistributable assets and visual conformance tests before shipping.
-7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. Flutter 1.0.1 does not expose the web API's `cropSvg`; investigate a supported Flutter export path separately.
+7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. Flutter 1.0.2 does not expose the web API's `cropSvg`; investigate a supported Flutter export path separately.
 
 ## 4. Guardrails
 
@@ -85,4 +85,4 @@
 
 ## 5. Upstream version note
 
-The upstream engine has a `v1.0.2` release after the app's pinned `1.0.1`. Its release note describes a medallion placement fix for the `hafs-kfgqpc-1405` mushaf and states that no page of `hafs-kfgqpc-1441` changes. This is not a reason by itself to upgrade the app's pinned dependency; any dependency update should be a separate reviewed change with Android CI.
+The upstream engine has a `v1.0.2` release after the app's pinned `1.0.1`. Its release note describes a medallion placement fix for the `hafs-kfgqpc-1405` mushaf and states that no page of `hafs-kfgqpc-1441` changes. The app now pins `qvp_flutter 1.0.2`; its package upgrade was validated by the Android CI run recorded in the repository.

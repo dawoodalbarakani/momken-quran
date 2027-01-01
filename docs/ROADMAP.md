@@ -24,7 +24,7 @@
 - [x] Bundle the native QTD scheme and verify it before engine loading.
 - [x] Integrate `quran_text: ^0.1.0` for bundled Hafs text and local search.
 - [ ] Add resumable downloads and explicit storage-management UI.
-- [ ] Obtain a complete matching QVL layer set for offline letter-level tajweed on every page.
+- [ ] Obtain and verify a complete matching QVL layer set for offline letter-level hit-testing and tajweed on all 604 pages; the currently pinned page pack does not include it.
 - [ ] Verify offline restart on physical Android and desktop devices.
 - [ ] Implement Web Cache API / IndexedDB; web remains CDN-backed in this phase.
 
@@ -42,7 +42,9 @@
 ## Phase 5 — Search, recitation and accessibility
 - [ ] Cross-page search using QVP search and atlas metadata.
 - [ ] Audio recitation providers and ayah/word synchronization.
-- [ ] Tajweed legend and letter-level detail panel.
+- [x] QVP passage preview for a selected ayah, including cross-page fragments.
+- [x] Tajweed legend from the loaded QTD scheme in reader settings.
+- [ ] Letter-level detail panel after a complete matching QVL layer set is available.
 - [ ] Accessibility, screen-reader labels and reading controls.
 
 ## Phase 6 — Release

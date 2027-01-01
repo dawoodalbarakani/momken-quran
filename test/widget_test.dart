@@ -330,6 +330,28 @@ void main() {
     expect(settings.zoomMode, 'magnify');
   });
 
+  testWidgets('QVP settings exposes the Tajweed legend action', (tester) async {
+    var opened = false;
+    await tester.pumpWidget(MaterialApp(
+      home: ReaderSettingsScreen(
+        themeMode: ThemeMode.system,
+        onThemeModeChanged: _noopTheme,
+        oledBlack: false,
+        onOledBlackChanged: (_) {},
+        warmth: 0,
+        onWarmthChanged: (_) {},
+        dim: 0,
+        onDimChanged: (_) {},
+        onShowTajweedLegend: () => opened = true,
+      ),
+    ));
+
+    final action = find.byKey(const ValueKey('qvp-tajweed-legend'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    expect(opened, isTrue);
+  });
+
   testWidgets('settings allows the reader theme to be changed', (tester) async {
     var selected = ThemeMode.system;
     await tester.pumpWidget(MaterialApp(
