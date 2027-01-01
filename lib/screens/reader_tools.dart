@@ -507,12 +507,12 @@ class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
       final List<Map<String, Object?>> results;
       if (_searchCurrentPage && page != null) {
         results = page.search(query, mode: 'includes').map((match) {
-          final word = page.words[match.index];
+          final word = page.words[match.word];
           return <String, Object?>{
             'text': match.text,
             'page': widget.currentPageNumber,
             'ayah': '${word.surah}:${word.ayah}',
-            'wordIndex': match.index,
+            'wordIndex': match.word,
           };
         }).toList(growable: false);
       } else {
