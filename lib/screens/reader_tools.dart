@@ -51,7 +51,9 @@ class ReaderSettingsScreen extends StatelessWidget {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
-        child: RadioListTile<ThemeMode>(
+        child: Material(
+          color: Colors.transparent,
+          child: RadioListTile<ThemeMode>(
           value: mode,
           groupValue: themeMode,
           selected: selected,
@@ -62,6 +64,7 @@ class ReaderSettingsScreen extends StatelessWidget {
           onChanged: (value) {
             if (value != null) onThemeModeChanged(value);
           },
+          ),
         ),
       );
     }
