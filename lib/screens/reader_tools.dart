@@ -477,8 +477,16 @@ class ReaderSettingsScreen extends StatelessWidget {
   }
 }
 
+class ReaderSearchSelection {
+  const ReaderSearchSelection({required this.page, this.wordIndex});
+  final int page;
+  final int? wordIndex;
+}
+
 class ReaderSearchScreen extends StatefulWidget {
-  const ReaderSearchScreen({super.key});
+  const ReaderSearchScreen({super.key, this.currentPage, this.currentPageNumber = 1});
+  final QvpPage? currentPage;
+  final int currentPageNumber;
   @override
   State<ReaderSearchScreen> createState() => _ReaderSearchScreenState();
 }
@@ -488,13 +496,28 @@ class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
   List<Map<String, Object?>> _results = const [];
   bool _searching = false;
   String? _error;
+  bool _searchCurrentPage = false;
 
   Future<void> _search() async {
     final query = _controller.text.trim();
     if (query.isEmpty) return;
     setState(() { _searching = true; _error = null; });
     try {
-      final results = await searchQuranText(query);
+      final page = widget.currentPage;
+      final List<Map<String, Object?>> results;
+      if (_searchCurrentPage && page != null) {
+        results = page.search(query, mode: 'includes').map((match) {
+          final word = page.words[match.index];
+          return <String, Object?>{
+            'text': match.text,
+            'page': widget.currentPageNumber,
+            'ayah': '${word.surah}:${word.ayah}',
+            'wordIndex': match.index,
+          };
+        }).toList(growable: false);
+      } else {
+        results = await searchQuranText(query);
+      }
       if (!mounted) return;
       setState(() { _results = results; _searching = false; });
     } catch (error) {
@@ -512,6 +535,22 @@ class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
     child: Scaffold(
       appBar: AppBar(title: const Text('البحث في القرآن الكريم')),
       body: Column(children: [
+        if (widget.currentPage != null)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12, top: 4),
+              child: TextButton.icon(
+                onPressed: () => setState(() {
+                  _searchCurrentPage = !_searchCurrentPage;
+                  _results = const [];
+                  _error = null;
+                }),
+                icon: Icon(_searchCurrentPage ? Icons.menu_book : Icons.auto_stories),
+                label: Text(_searchCurrentPage ? 'بحث في الصفحة الحالية' : 'بحث في كامل المصحف'),
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: SearchBar(
@@ -538,7 +577,13 @@ class _ReaderSearchScreenState extends State<ReaderSearchScreen> {
                 title: Text(item['text'] as String, textAlign: TextAlign.right),
                 subtitle: Text('الآية ${ayah ?? 'غير محددة'} • الصفحة $page'),
                 trailing: const Icon(Icons.chevron_left),
-                onTap: () => Navigator.pop(context, page),
+                onTap: () => Navigator.pop(
+                  context,
+                  ReaderSearchSelection(
+                    page: page,
+                    wordIndex: item['wordIndex'] as int?,
+                  ),
+                ),
               );
             },
           )),
