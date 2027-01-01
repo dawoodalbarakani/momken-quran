@@ -717,8 +717,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 selectionEnabled: false,
                                 controller: _view,
                                 layout: QvpViewLayout(
-                                  padTop: _controlsVisible ? 106 : 42,
-                                  padBottom: _controlsVisible ? 184 : 70,
+                                  // The complete reader chrome overlays the canvas.
+                                  padTop: _controlsVisible ? 100 : 0,
+                                  padBottom: _controlsVisible ? 190 : 0,
                                   padSide: 0,
                                   gridLines: page.nLines,
                                   fillHeight: false,
@@ -741,37 +742,35 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
-                  child: KeyedSubtree(
-                    key: const ValueKey('reader-page-header'),
-                    child: ReaderPageHeader(
-                      surahName: _surahName,
-                      juzNumber: _juzNumber,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 42,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
                   ignoring: !_controlsVisible,
                   child: AnimatedOpacity(
                     key: const ValueKey('reader-top-controls'),
                     opacity: _controlsVisible ? 1 : 0,
                     duration: const Duration(milliseconds: 180),
                     child: Material(
-                      color: paper.withValues(alpha: isDark ? .96 : .94),
-                      elevation: 2,
-                      child: _ReaderToolbar(
-                        ink: ink,
-                        onSettings: _openSettings,
-                        onCalendar: _openToday,
-                        onSearch: _openSearch,
-                        onMenu: _openNavigation,
-                        onTajweed: _toggleTajweed,
-                        tajweedEnabled: _tajweedEnabled,
-                        onMemorization: _openMemorization,
+                      color: paper.withValues(alpha: isDark ? .97 : .96),
+                      elevation: 3,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          KeyedSubtree(
+                            key: const ValueKey('reader-page-header'),
+                            child: ReaderPageHeader(
+                              surahName: _surahName,
+                              juzNumber: _juzNumber,
+                            ),
+                          ),
+                          _ReaderToolbar(
+                            ink: ink,
+                            onSettings: _openSettings,
+                            onCalendar: _openToday,
+                            onSearch: _openSearch,
+                            onMenu: _openNavigation,
+                            onTajweed: _toggleTajweed,
+                            tajweedEnabled: _tajweedEnabled,
+                            onMemorization: _openMemorization,
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -782,28 +781,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
-                  child: KeyedSubtree(
-                    key: const ValueKey('reader-page-footer'),
-                    child: ReaderPageFooter(
-                      pageNumber: _pageNumber,
-                      divisions: _divisions,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 70,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
                   ignoring: !_controlsVisible,
                   child: AnimatedOpacity(
                     key: const ValueKey('reader-bottom-controls'),
                     opacity: _controlsVisible ? 1 : 0,
                     duration: const Duration(milliseconds: 180),
                     child: Material(
-                      color: paper.withValues(alpha: isDark ? .97 : .96),
-                      elevation: 3,
+                      color: paper.withValues(alpha: isDark ? .98 : .97),
+                      elevation: 4,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -815,10 +800,30 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                               _revealControls();
                               unawaited(_loadPage(value.round()));
                             },
+                            onPrevious: () {
+                              _revealControls();
+                              unawaited(_loadPage(_pageNumber - 1));
+                            },
+                            onNext: () {
+                              _revealControls();
+                              unawaited(_loadPage(_pageNumber + 1));
+                            },
                             onPlay: () => unawaited(_openAudio()),
                           ),
-                          const SizedBox(height: 2),
+                          KeyedSubtree(
+                            key: const ValueKey('reader-page-footer'),
+                            child: ReaderPageFooter(
+                              pageNumber: _pageNumber,
+                              divisions: _divisions,
+                            ),
+                          ),
                         ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
                       ),
                     ),
                   ),
