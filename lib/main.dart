@@ -124,6 +124,31 @@ class MushafReaderScreen extends StatefulWidget {
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
 }
 
+PageRouteBuilder<T> _readerPageRoute<T>(WidgetBuilder builder) {
+  return PageRouteBuilder<T>(
+    transitionDuration: const Duration(milliseconds: 260),
+    reverseTransitionDuration: const Duration(milliseconds: 210),
+    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 String _arabicNumber(int value) {
   const digits = '٠١٢٣٤٥٦٧٨٩';
   return value.toString().split('').map((digit) {
@@ -269,19 +294,21 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Future<void> _openSettings() async {
     _revealControls();
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ReaderSettingsScreen(
-        themeMode: widget.themeMode,
-        onThemeModeChanged: widget.onThemeModeChanged,
+    await Navigator.of(context).push<void>(
+      _readerPageRoute<void>(
+        (_) => ReaderSettingsScreen(
+          themeMode: widget.themeMode,
+          onThemeModeChanged: widget.onThemeModeChanged,
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _openSearch() async {
     _revealControls();
-    final target = await Navigator.of(context).push<int>(MaterialPageRoute<int>(
-      builder: (_) => const ReaderSearchScreen(),
-    ));
+    final target = await Navigator.of(context).push<int>(
+      _readerPageRoute<int>((_) => const ReaderSearchScreen()),
+    );
     if (target != null) await _loadPage(target);
   }
 
@@ -438,8 +465,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Future<void> _openKhatma() async {
     _revealControls();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ReaderKhatmaScreen(
+      _readerPageRoute<void>(
+        (_) => ReaderKhatmaScreen(
           currentPage: _pageNumber,
           onContinue: () => Navigator.pop(context),
         ),
@@ -467,8 +494,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Future<void> _openLibrary(ReaderLibraryKind kind) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ReaderLibraryScreen(
+      _readerPageRoute<void>(
+        (_) => ReaderLibraryScreen(
           kind: kind,
           onSelectPage: (page) => unawaited(_loadPage(page)),
         ),
@@ -743,11 +770,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 right: 0,
                 child: IgnorePointer(
                   ignoring: !_controlsVisible,
-                  child: AnimatedOpacity(
-                    key: const ValueKey('reader-top-controls'),
-                    opacity: _controlsVisible ? 1 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Material(
+                  child: AnimatedSlide(
+                    offset: _controlsVisible ? Offset.zero : const Offset(0, -.045),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedOpacity(
+                      key: const ValueKey('reader-top-controls'),
+                      opacity: _controlsVisible ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Material(
                       color: paper.withValues(alpha: isDark ? .97 : .96),
                       elevation: 3,
                       child: Column(
@@ -782,11 +813,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 right: 0,
                 child: IgnorePointer(
                   ignoring: !_controlsVisible,
-                  child: AnimatedOpacity(
-                    key: const ValueKey('reader-bottom-controls'),
-                    opacity: _controlsVisible ? 1 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Material(
+                  child: AnimatedSlide(
+                    offset: _controlsVisible ? Offset.zero : const Offset(0, .045),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedOpacity(
+                      key: const ValueKey('reader-bottom-controls'),
+                      opacity: _controlsVisible ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Material(
                       color: paper.withValues(alpha: isDark ? .98 : .97),
                       elevation: 4,
                       child: Column(
