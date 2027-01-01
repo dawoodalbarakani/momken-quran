@@ -79,8 +79,8 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
                             const SizedBox(height: 12),
                             LinearProgressIndicator(value: plan.completion.clamp(0.0, 1.0)),
                             const SizedBox(height: 8),
-                            Text('أكملت ${plan.pagesRead.length} من 604 صفحة'),
-                            Text('المتبقي ${plan.pagesRemaining} صفحة • المعدل اليومي ${plan.pagesPerDay.toStringAsFixed(1)} صفحة'),
+                            Text('سُجل فتح ${plan.pagesRead.length} من 604 صفحة'),
+                            Text('صفحات لم تُفتح ضمن الخطة: ${plan.pagesRemaining} • المعدل المستهدف: ${plan.pagesPerDay.toStringAsFixed(1)} صفحة يوميًا'),
                             Text('اليوم ${plan.dayNumberAt(DateTime.now()).clamp(1, plan.durationDays)} من ${plan.durationDays}'),
                           ],
                         ),
@@ -117,7 +117,7 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
                       child: ListTile(
                         dense: true,
                         title: Text(_dateLabel(day.date)),
-                        subtitle: Text('${day.pagesRead} صفحة مقروءة'),
+                        subtitle: Text('${day.pagesRead} صفحة تم فتحها'),
                         trailing: Icon(
                           day.pagesRead > 0 ? Icons.check_circle_outline : Icons.radio_button_unchecked,
                           color: day.pagesRead > 0
@@ -128,7 +128,7 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
                     ),
                   const SizedBox(height: 8),
                   const Text(
-                    'يُسجل التطبيق الصفحة مرة واحدة يوميًا عند فتحها بنجاح. إحصاءات القراءة محلية على هذا الجهاز.',
+                    'يعتمد هذا المؤشر على الصفحات التي فُتحت داخل التطبيق، وليس تأكيدًا بأن الصفحة قُرئت بالكامل. تُحفظ الإحصاءات محليًا على هذا الجهاز.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ],
