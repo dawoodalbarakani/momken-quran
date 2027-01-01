@@ -270,10 +270,13 @@ void main() {
 
     expect(find.byKey(const ValueKey('quran-theme-ornament')), findsOneWidget);
     expect(find.text('يتبع سمة التطبيق تلقائيًا'), findsOneWidget);
-    expect(
-      find.text('متزامنة مع مظهر التطبيق: الوضع الداكن'),
-      findsOneWidget,
+    final appearanceSyncLabel = find.text('متزامنة مع مظهر التطبيق: الوضع الداكن');
+    await tester.scrollUntilVisible(
+      appearanceSyncLabel,
+      240,
+      scrollable: find.byType(Scrollable).first,
     );
+    expect(appearanceSyncLabel, findsOneWidget);
   });
 
   testWidgets('search screen opens as a dedicated page', (tester) async {
