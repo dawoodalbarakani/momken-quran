@@ -344,8 +344,15 @@ void main() {
       ),
     ));
 
+    final appearanceFinder = find.byKey(const ValueKey('qvp-page-appearance'));
+    await tester.scrollUntilVisible(
+      appearanceFinder,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     final appearanceField = tester.widget<DropdownButtonFormField<String>>(
-      find.byKey(const ValueKey('qvp-page-appearance')),
+      appearanceFinder,
     );
     appearanceField.onChanged!('dark');
     expect(settings.pageAppearance, 'dark');
