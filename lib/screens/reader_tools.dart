@@ -183,6 +183,71 @@ class ReaderNavigationPanel extends StatelessWidget {
     onSelectPage(page);
   }
 
+  int? _parsePage(String value) {
+    final normalized = value.trim().replaceAllMapped(
+      RegExp('[٠-٩]'),
+      (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) - 0x660 + 0x30),
+    );
+    final page = int.tryParse(normalized);
+    if (page == null || page < 1 || page > 604) return null;
+    return page;
+  }
+
+  Future<void> _openPagePicker(BuildContext context) async {
+    final controller = TextEditingController(text: '$currentPage');
+    String? error;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('الانتقال إلى صفحة'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: 'رقم الصفحة',
+                helperText: 'أدخل رقمًا من ١ إلى ٦٠٤',
+                errorText: error,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (value) {
+                final page = _parsePage(value);
+                if (page == null) {
+                  setDialogState(() => error = 'رقم الصفحة يجب أن يكون بين ١ و٦٠٤');
+                } else {
+                  Navigator.pop(dialogContext, page);
+                }
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final page = _parsePage(controller.text);
+                  if (page == null) {
+                    setDialogState(() => error = 'رقم الصفحة يجب أن يكون بين ١ و٦٠٤');
+                  } else {
+                    Navigator.pop(dialogContext, page);
+                  }
+                },
+                child: const Text('انتقال'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.dispose();
+    if (selected != null && context.mounted) _select(context, selected);
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
@@ -191,7 +256,7 @@ class ReaderNavigationPanel extends StatelessWidget {
       child: SizedBox(
         width: (MediaQuery.sizeOf(context).width.clamp(0, 440) * .92).toDouble(),
         child: DefaultTabController(
-          length: 2,
+          length: 3,
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 10),
@@ -203,7 +268,7 @@ class ReaderNavigationPanel extends StatelessWidget {
             ),
             TabBar(
               labelColor: Theme.of(context).colorScheme.primary,
-              tabs: const [Tab(text: 'السور'), Tab(text: 'الأجزاء')],
+              tabs: const [Tab(text: 'السور'), Tab(text: 'الأجزاء'), Tab(text: 'الصفحات')],
             ),
             Expanded(child: TabBarView(children: [
               ListView.builder(
@@ -239,6 +304,38 @@ class ReaderNavigationPanel extends StatelessWidget {
                     onTap: () => _select(context, page),
                   );
                 },
+              ),
+              ListView(
+                padding: const EdgeInsets.all(18),
+                children: [
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.menu_book_outlined),
+                      title: const Text('موضع القراءة الحالي'),
+                      subtitle: Text('الصفحة ${_arabicNumber(currentPage)} من ٦٠٤'),
+                      trailing: const Icon(Icons.check_circle_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => _openPagePicker(context),
+                    icon: const Icon(Icons.find_in_page_outlined),
+                    label: const Text('إدخال رقم الصفحة'),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('انتقال سريع', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  for (final page in [1, 100, 200, 300, 400, 500, 604])
+                    ListTile(
+                      dense: true,
+                      leading: CircleAvatar(child: Text(_arabicNumber(page))),
+                      title: Text('الصفحة ${_arabicNumber(page)}'),
+                      trailing: currentPage == page
+                          ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
+                          : null,
+                      onTap: () => _select(context, page),
+                    ),
+                ],
               ),
             ])),
             const Divider(height: 1),
