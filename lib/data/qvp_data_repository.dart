@@ -306,7 +306,13 @@ class QvpDataRepository {
           'QVO set is missing the Hafs 1441 opening-page frames.',
         );
       }
+      final previousCount = set.count;
       set.add(await loadVerifiedAsset(manifest.openingFramePath));
+      if (set.count <= previousCount) {
+        throw FormatException(
+          'QVO opening frame ${manifest.openingFramePath} was not added to the ornament set.',
+        );
+      }
       return set;
     } catch (_) {
       set.dispose();

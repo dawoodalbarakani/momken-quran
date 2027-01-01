@@ -330,6 +330,54 @@ void main() {
     expect(settings.zoomMode, 'magnify');
   });
 
+  testWidgets('manual QVP page appearance synchronizes the app theme', (tester) async {
+    var settings = const QvpReaderSettings();
+    var themeMode = ThemeMode.system;
+    await tester.pumpWidget(MaterialApp(
+      home: ReaderSettingsScreen(
+        themeMode: themeMode,
+        onThemeModeChanged: (value) => themeMode = value,
+        oledBlack: false, onOledBlackChanged: (_) {},
+        warmth: 0, onWarmthChanged: (_) {}, dim: 0, onDimChanged: (_) {},
+        qvpSettings: settings,
+        onQvpSettingsChanged: (value) => settings = value,
+      ),
+    ));
+
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-page-appearance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('داكن').last);
+    expect(settings.pageAppearance, 'dark');
+    expect(themeMode, ThemeMode.dark);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      themeMode: themeMode,
+      home: ReaderSettingsScreen(
+        themeMode: themeMode,
+        onThemeModeChanged: (value) => themeMode = value,
+        oledBlack: false, onOledBlackChanged: (_) {},
+        warmth: 0, onWarmthChanged: (_) {}, dim: 0, onDimChanged: (_) {},
+        qvpSettings: settings,
+        onQvpSettingsChanged: (value) => settings = value,
+      ),
+    ));
+    await tester.tap(find.text('الوضع الفاتح'));
+    expect(themeMode, ThemeMode.light);
+    expect(settings.pageAppearance, 'auto');
+
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-page-appearance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ورقي').last);
+    expect(settings.pageAppearance, 'paper');
+    expect(themeMode, ThemeMode.light);
+  });
+
   testWidgets('QVP settings exposes the Tajweed legend action', (tester) async {
     var opened = false;
     await tester.pumpWidget(MaterialApp(

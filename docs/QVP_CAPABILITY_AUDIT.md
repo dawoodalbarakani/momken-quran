@@ -25,7 +25,7 @@
 | Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
 | Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Integrated as the sole ayah visual preview in word and ayah details; duplicate plain-text ayah previews were removed. The full-page reader remains QVP. |
 | Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress`, `QvpPassage.dress` | Native pinned archive contains the QVO set and Hafs 1441 opening frame. Loader validates style completeness and confirmed redistributable licences; pages and ayah passages are dressed, with the dark palette synchronized to page appearance. |
-| Export | Flutter 1.0.1 page geometry and text APIs | No Flutter `cropSvg` method was found in the pinned package's public `QvpPage` API; do not assume the web export API is available in Flutter. |
+| Vector crop / export | `QvpPage.cropBounds`, `cropSvg` (Flutter 1.0.2) | `cropSvg(T.word(...))` supplies the selected-word vector preview. Ayah previews spanning pages continue to use `QvpPassage`; export UI is not integrated. |
 
 ## 2. Confirmed API capabilities
 
@@ -73,7 +73,7 @@
 4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
 5. **Validate passage previews and QVO dressing on physical Android.** The QVP passage preview uses the same licensed QVO ayah medallion and dark palette as the full-page reader; verify painting, cross-page clipping, opening-page frames, layout and disposal on-device.
 6. **Validate QVO ornaments visually.** The pinned native release contains the confirmed redistributable Hafs 1441 ornament style and opening frames; keep the upstream NOTICE and verify all page positions against the printed edition.
-7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. Flutter 1.0.2 does not expose the web API's `cropSvg`; investigate a supported Flutter export path separately.
+7. **Integrate page-local search and improve recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. `cropBounds` and `cropSvg` are available in Flutter 1.0.2: `cropSvg(T.word(...))` can render a word-only SVG crop; `cropSvg(T.ayah(...))` on one page may omit words when an ayah crosses page boundaries, so use `QvpPassage` for the complete ayah preview. Export UI remains unintegrated.
 
 ## 4. Guardrails
 
@@ -109,4 +109,4 @@ The settings model is persisted through SharedPreferences; serialization, range 
 
 ## 7. Unified page appearance
 
-The app's persisted `QvpReaderSettings.pageAppearance` is the single source for the QVP page palette: `auto`, `light`, `dark` or `paper`. The reader derives the page paper and ink from this value and passes both to `QvpPageView`; passage previews use the same ink. App-wide Material theme remains independently selectable. The loaded QVO set is dressed with `QvpDressSpec.dark` from this same setting; full-page QVP rendering and QVP passage medallions therefore change palette together without introducing a second theme state.
+The app's persisted `QvpReaderSettings.pageAppearance` controls the QVP page palette: `auto`, `light`, `dark` or `paper`. Manual dark/light/paper selection synchronizes the app Material theme to the matching brightness; changing the app theme resets page appearance to `auto`. The reader passes the same resolved paper and ink to `QvpPageView` and QVP passage previews, and uses the resolved darkness for QVO dressing.

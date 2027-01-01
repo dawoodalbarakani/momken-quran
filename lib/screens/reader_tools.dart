@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:momken_quran/data/reader_preferences.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
@@ -34,6 +33,7 @@ class ReaderSettingsScreen extends StatelessWidget {
     this.qvpSettings = const QvpReaderSettings(),
     this.onQvpSettingsChanged,
     this.onShowTajweedLegend,
+    this.ornamentAttribution,
   });
 
   final ThemeMode themeMode;
@@ -47,6 +47,7 @@ class ReaderSettingsScreen extends StatelessWidget {
   final QvpReaderSettings qvpSettings;
   final ValueChanged<QvpReaderSettings>? onQvpSettingsChanged;
   final VoidCallback? onShowTajweedLegend;
+  final String? ornamentAttribution;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +108,12 @@ class ReaderSettingsScreen extends StatelessWidget {
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(subtitle),
           onChanged: (value) {
-            if (value != null) onThemeModeChanged(value);
+            if (value != null) {
+              onThemeModeChanged(value);
+              if (qvpSettings.pageAppearance != 'auto') {
+                updateQvp(qvpSettings.copyWith(pageAppearance: 'auto'));
+              }
+            }
           },
           ),
         ),
@@ -148,13 +154,7 @@ class ReaderSettingsScreen extends StatelessWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        SvgPicture.asset(
-                          'assets/quran-assets/ayah-marker-hafs-kfgqpc-1441-mono.svg',
-                          key: const ValueKey('quran-theme-ornament'),
-                          fit: BoxFit.contain,
-                          colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
-                          semanticsLabel: 'زخرفة علامة الآية من مصحف المدينة',
-                        ),
+                        Icon(Icons.auto_awesome_rounded, size: 40, color: colors.primary),
                         Text(
                           '١',
                           style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -278,13 +278,56 @@ class ReaderSettingsScreen extends StatelessWidget {
                   ListTile(
                     leading: Icon(Icons.contrast_rounded, color: colors.primary),
                     title: const Text('ألوان صفحات المصحف'),
-                    subtitle: Text('متزامنة مع مظهر التطبيق: $resolvedMode'),
+                    subtitle: Text(qvpSettings.pageAppearance == 'auto'
+                        ? 'تلقائيًا مع مظهر التطبيق: $resolvedMode'
+                        : 'مظهر مستقل: $pageAppearanceLabel • سمة التطبيق: $resolvedMode'),
                     trailing: Icon(Icons.sync_rounded, color: colors.primary),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 18),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('مظهر صفحة المصحف', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      key: const ValueKey('qvp-page-appearance'),
+                      value: qvpSettings.pageAppearance,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'auto', child: Text('تلقائي حسب سمة التطبيق')),
+                        DropdownMenuItem(value: 'light', child: Text('فاتح')),
+                        DropdownMenuItem(value: 'dark', child: Text('داكن')),
+                        DropdownMenuItem(value: 'paper', child: Text('ورقي')),
+                      ],
+                      onChanged: onQvpSettingsChanged == null ? null : (value) {
+                        if (value == null) return;
+                        updateQvp(qvpSettings.copyWith(pageAppearance: value));
+                        if (value == 'dark') {
+                          onThemeModeChanged(ThemeMode.dark);
+                        } else if (value == 'light' || value == 'paper') {
+                          onThemeModeChanged(ThemeMode.light);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'اختيار مظهر الصفحة يضبط سمة التطبيق المتوافقة؛ واختيار سمة التطبيق يعيد هذا الخيار إلى تلقائي.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             Text('محرك المصحف QVP', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Card(
@@ -416,7 +459,12 @@ class ReaderSettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'تُستخدم زخرفة علامة الآية من أصول Quran.ws، إصدار 0.3.0، لمصحف حفص – المدينة المنورة ١٤٤١هـ.',
+              [
+                'تُستخدم زخارف QVO المرخّصة لمصحف حفص – المدينة المنورة ١٤٤١هـ.',
+                if (ornamentAttribution != null && ornamentAttribution!.isNotEmpty)
+                  'النسبة: $ornamentAttribution',
+                'الترخيص لا يشمل الطباعة.',
+              ].join('\\n'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),

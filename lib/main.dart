@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
@@ -438,6 +439,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  String? _qvpOrnamentAttribution() {
+    final ornaments = _ornaments;
+    if (ornaments == null) return null;
+    for (final ornament in ornaments.list) {
+      if (ornament.style == QvpDataRepository.mushaf &&
+          ornament.licence.attribution.trim().isNotEmpty) {
+        return ornament.licence.attribution.trim();
+      }
+    }
+    return null;
+  }
+
   Future<void> _openSettings() async {
     _revealControls();
     await Navigator.of(context).push<void>(
@@ -454,6 +467,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           qvpSettings: widget.qvpSettings,
           onQvpSettingsChanged: widget.onQvpSettingsChanged,
           onShowTajweedLegend: _showTajweedLegend,
+          ornamentAttribution: _qvpOrnamentAttribution(),
         ),
       ),
     );
@@ -959,9 +973,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                   fillHeight: _pageNumber >= 3 && widget.qvpSettings.fillHeight,
                                 ),
                                 paper: paper,
-                                defaultInk: isDark
-                                    ? const Color(0xFFE8EDE6)
-                                    : const Color(0xFF282D28),
+                                defaultInk: ink,
                               ),
               ),
               if (widget.warmth > 0 || widget.dim > 0)
@@ -1243,6 +1255,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       ),
     );
     final wordText = page.wordTextStandard(word.index);
+    final wordSvg = page.cropSvg(T.word(word.index));
     final ayahText = page.text('${word.surah}:${word.ayah}');
     if (!context.mounted) return;
     final surahName = _atlas?.surah(word.surah)?.arabic ?? 'السورة ${word.surah}';
@@ -1292,13 +1305,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                               ),
                         ),
                         const SizedBox(height: 8),
-                        SelectableText(
-                          wordText,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
+                        if (wordSvg != null && wordSvg.isNotEmpty)
+                          SvgPicture.string(
+                            wordSvg,
+                            key: const ValueKey('qvp-word-crop'),
+                            fit: BoxFit.contain,
+                            semanticsLabel: 'قصاصة الكلمة المحددة من صفحة المصحف',
+                          )
+                        else
+                          const SizedBox(
+                            height: 64,
+                            child: Center(child: Text('تعذر إنشاء قصاصة الكلمة حاليًا')),
+                          ),
                       ],
                     ),
                   ),
