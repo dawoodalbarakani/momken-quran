@@ -59,7 +59,10 @@ class _ReaderAudioSheetState extends State<ReaderAudioSheet> {
       final files = data?['files'] as Map<String, dynamic>?;
       final original = files?['original'] as Map<String, dynamic>?;
       final url = original?['url'] as String?;
-      final parsed = url == null ? null : Uri.tryParse(url);
+      if (url == null || url.isEmpty) {
+        throw const FormatException('لم يُرجع مصدر التلاوة رابطًا صوتيًا.');
+      }
+      final parsed = Uri.tryParse(url);
       if (parsed == null ||
           parsed.scheme != 'https' ||
           parsed.host != 'cdn.mp3quran.net') {
