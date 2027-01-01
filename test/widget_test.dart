@@ -344,7 +344,11 @@ void main() {
       ),
     ));
 
-    await tester.ensureVisible(find.text('مظهر صفحة المصحف'));
+    await tester.scrollUntilVisible(
+      find.text('مظهر صفحة المصحف'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
     await tester.pumpAndSettle();
