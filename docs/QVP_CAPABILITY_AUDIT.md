@@ -1,0 +1,85 @@
+# QVP Capability Audit
+
+**Audited package:** `qvp_flutter 1.0.1` (the version pinned in `pubspec.yaml`).  
+**Audited engine source:** `quran-ws/quran-engine`, release `v1.0.1`.  
+**Quran data pinned by the app:** `v1.1.0`, mushaf `hafs-kfgqpc-1441`, 604 pages, page format 2.  
+**Scope:** Android reader integration. This document distinguishes engine capabilities from features the app already integrates; it does not claim that every optional data file is bundled.
+
+## 1. Current integration
+
+| Capability | QVP API / data | Momken Quran status |
+|---|---|---|
+| Vector page rendering | `QvpEngine.loadPage`, `QvpPageView` | Integrated; QVP remains the only mushaf page renderer. |
+| Cross-page navigation metadata | `QvpAtlas`: `pageOf`, `pageRange`, `surah`, `juz`, `hizb`, `rubuAlHizb`, `searchSurahs` | Atlas is loaded and used for reader metadata/navigation. |
+| Letter geometry | Optional matching `NNN.qvl`; `attachLetters`, `letters`, `letterMembers`, `letterAtOffset` | Matching letter sidecars are loaded when available. Availability is checked per page. |
+| Word hit-testing | `hitTestView`, `hitTestExactView`, `hitTest` | Used by the custom long-press path. |
+| Letter hit-testing | `hitTestLetterView`, `hitTestLetter` | Available in the pinned API; not yet integrated into the reader interaction. |
+| Word-level highlighting | `highlight(T.word(index), style)` | Used for the selected word. |
+| Ayah highlighting | `highlight(T.ayah(surah, ayah), style)` | Used for ayah details. |
+| Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring can be toggled. Per-letter rule explanation is not yet integrated. |
+| Memorisation masks | `mask`, `maskFrom`, `maskOptions`, `unmaskNext`, `maskBack`, `removeMask` | Page/selected-ayah mask controls are integrated. |
+| Progressive reveal | `revealStart`, `revealGoto`, `revealStepOf`, `revealStop` | Integrated in the memorisation sheet. |
+| Page layout | `QvpViewLayout`, `QvpLayoutSpec` | Padding, line grid and `fillHeight` are configured by the reader. |
+| Zoom and pan | `QvpViewController`, `QvpZoomMode`, `maxZoom`, `panZoomEnabled` | Controller exists; explicit reader zoom-mode controls need a separate UX decision. |
+| Page text and search | `text`, `wordTextStandard`, `search` | App search currently uses the Quran text repository; QVP page-local search is not integrated. |
+| Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
+| Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Not integrated. Useful for compact ayah previews, not a replacement page renderer. |
+| Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress` | Not integrated. Requires a separately licensed and compatible `.qvo` set. |
+| Export | `cropSvg` and page geometry APIs | Not integrated; verify output fidelity and font/asset licensing before enabling sharing/export. |
+
+## 2. Confirmed API capabilities
+
+### Page and atlas
+- Load a page and query its words, ayahs, decorations, divisions and layout.
+- Resolve a page for an ayah, find a page's ayah range, query surahs and division starts.
+- Search surah names through the atlas. This is not a full Quran-text search index.
+
+### Word and letter interaction
+- Hit-test a point in viewport coordinates with `hitTestView`.
+- Hit-test a letter/mark with `hitTestLetterView`; inspect `word`, `letter`, `at`, `mark`, `markName`, `isExact` and distance.
+- Read a word's letters and their vector members, and map text offsets to letter indices.
+- Apply letter-level styles with `QvpLetterQuery` and `styleLetters`.
+- The optional letter layer must belong to the same page. A failed or missing `.qvl` must not be treated as letter-level support.
+
+### Highlights, masks and memorisation
+- Highlight a word, ayah, range or other supported target using `QvpHighlightStyle`.
+- Select one or more words and read selection text/citation.
+- Mask targets using `hide`, `block` or `blur`; configure block colour, padding, radius and transitions.
+- Reveal words or ayahs progressively and move the reveal window to a step.
+
+### Tajweed
+- A loaded `QvpTajweed` exposes its header, classes, legend, class count and class colours.
+- `styleTajweed` can colour all classes or one `classIndex`; `tajweedClassAt` identifies the rule class for a character offset.
+- Tajweed styling requires the page's matching letter layer.
+
+### Layout and zoom
+- Layout accepts viewport dimensions, top/bottom/left/right padding, line spacing, fill-height, grid lines, crop margins, aspect slack, reflow, banner zoom and surah-header frames.
+- The Flutter view wrapper exposes page paper/ink colours, page shadow, hit distance, selection enablement, pan/zoom enablement, selection band and maximum zoom.
+- Zoom modes are stepped, continuous and magnify. Do not enable a new mode without validating page legibility and the existing page 1–2 layout requirements.
+
+### Passages and ornaments
+- `QvpPassage` can compose a contiguous ayah range (or basmalah / ayah marker) from loaded pages into a separate responsive passage layout.
+- `QvpOrnaments` can load ornament sets and expose styles, kinds and licence metadata. `dress` replaces the page's current dress; `undress` restores its printed rings/bands.
+- Never assume that a package install includes page data, letter sidecars, tajweed schemes or ornament sets. Verify each asset, mushaf identity, version and licence independently.
+
+## 3. Integration priorities
+
+1. **Keep the current word long-press contract.** Short tap continues to toggle reader controls; long press selects one word, highlights that word only, and opens the existing bottom sheet. Movement cancels the long-press timer. Do not turn on QVP's drag-selection gesture as a side effect.
+2. **Add letter-aware details only as an explicit extension.** Use `hitTestLetterView` after confirming the matching page's letter layer is attached. Keep word details as the fallback when the letter hit is absent or inexact. Do not infer a character offset from the word hit.
+3. **Expose the Tajweed legend and per-letter rule.** Use the loaded scheme's own legend and `tajweedClassAt`; do not hardcode a separate rule-to-colour map.
+4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
+5. **Add passage previews for ayah cards.** Evaluate `QvpPassage` as a separate compact component; do not replace the full-page QVP reader.
+6. **Evaluate ornaments and export independently.** Require verified redistributable assets and visual conformance tests before shipping.
+7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing.
+
+## 4. Guardrails
+
+- Do not change Quran text, page glyphs or the pinned page-data version as part of a UI integration.
+- Do not claim letter-level hit-testing works on a page until `hasLetters()` is true and the hit is validated.
+- Do not treat `reciteMap` as an audio source or timing provider.
+- Do not use ornament files without checking their embedded/source licence.
+- Keep web deployment paused; CI web compilation is validation only. Android APK remains the delivery target.
+
+## 5. Upstream version note
+
+The upstream engine has a `v1.0.2` release after the app's pinned `1.0.1`. Its release note describes a medallion placement fix for the `hafs-kfgqpc-1405` mushaf and states that no page of `hafs-kfgqpc-1441` changes. This is not a reason by itself to upgrade the app's pinned dependency; any dependency update should be a separate reviewed change with Android CI.
