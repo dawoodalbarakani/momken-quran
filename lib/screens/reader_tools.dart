@@ -653,21 +653,11 @@ class ReaderPageHeader extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
+              textDirection: TextDirection.rtl,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(Icons.menu_book_rounded, size: 17, color: colors.primary),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    'سورة $surahName',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .1,
-                    ),
-                  ),
-                ),
                 Container(
+                  key: const ValueKey('reader-header-juz'),
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                   decoration: BoxDecoration(
                     color: colors.primary.withValues(alpha: .09),
@@ -679,6 +669,29 @@ class ReaderPageHeader extends StatelessWidget {
                       color: colors.primary,
                       fontWeight: FontWeight.w700,
                     ),
+                  ),
+                ),
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'سورة $surahName',
+                          key: const ValueKey('reader-header-surah'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.left,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: .1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Icon(Icons.menu_book_rounded, size: 17, color: colors.primary),
+                    ],
                   ),
                 ),
               ],
@@ -726,34 +739,46 @@ class ReaderPageFooter extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.auto_stories_outlined, size: 16, color: colors.primary),
-                  const SizedBox(width: 7),
-                  Text(
-                    'الصفحة ${_arabicNumber(pageNumber)}',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
+          SizedBox(
+            width: double.infinity,
+            child: Row(
+              textDirection: TextDirection.rtl,
+              mainAxisAlignment: pageNumber.isOdd
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.end,
+              children: [
+                Wrap(
+                  key: const ValueKey('reader-footer-content'),
+                  alignment: WrapAlignment.start,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_stories_outlined, size: 16, color: colors.primary),
+                        const SizedBox(width: 7),
+                        Text(
+                          'الصفحة ${_arabicNumber(pageNumber)}',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              for (final label in labels)
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+                    for (final label in labels)
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
