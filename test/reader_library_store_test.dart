@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
+import 'package:momken_quran/data/reader_preferences.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -7,6 +9,20 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('OLED black preference persists and defaults to disabled', () async {
+    expect(await ReaderPreferences.loadOledBlack(), isFalse);
+    await ReaderPreferences.saveOledBlack(true);
+    expect(await ReaderPreferences.loadOledBlack(), isTrue);
+    await ReaderPreferences.saveOledBlack(false);
+    expect(await ReaderPreferences.loadOledBlack(), isFalse);
+  });
+
+  test('theme mode preference persists across launches', () async {
+    expect(await ReaderPreferences.loadThemeMode(), ThemeMode.system);
+    await ReaderPreferences.saveThemeMode(ThemeMode.dark);
+    expect(await ReaderPreferences.loadThemeMode(), ThemeMode.dark);
   });
 
   test('saved library entries persist and can be filtered by type', () async {

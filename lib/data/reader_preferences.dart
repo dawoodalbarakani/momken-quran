@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ReaderPreferences {
   static const _themeModeKey = 'reader.themeMode';
+  static const _oledBlackKey = 'reader.display.oledBlack';
 
   static Future<ThemeMode> loadThemeMode() async {
     try {
@@ -30,5 +31,18 @@ class ReaderPreferences {
     } catch (_) {
       // Keep the in-memory setting usable if platform storage is unavailable.
     }
+  }
+  static Future<bool> loadOledBlack() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      return preferences.getBool(_oledBlackKey) ?? false;
+    } catch (_) { return false; }
+  }
+
+  static Future<void> saveOledBlack(bool enabled) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool(_oledBlackKey, enabled);
+    } catch (_) { /* In-memory setting remains available. */ }
   }
 }

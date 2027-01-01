@@ -27,6 +27,7 @@ class MomkenQuranApp extends StatefulWidget {
 
 class _MomkenQuranAppState extends State<MomkenQuranApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  bool _oledBlack = false;
 
   @override
   void initState() {
@@ -34,6 +35,14 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
     ReaderPreferences.loadThemeMode().then((mode) {
       if (mounted) setState(() => _themeMode = mode);
     });
+    ReaderPreferences.loadOledBlack().then((enabled) {
+      if (mounted) setState(() => _oledBlack = enabled);
+    });
+  }
+
+  void _setOledBlack(bool enabled) {
+    setState(() => _oledBlack = enabled);
+    unawaited(ReaderPreferences.saveOledBlack(enabled));
   }
 
   void _setThemeMode(ThemeMode mode) {
@@ -83,13 +92,13 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
           seedColor: const Color(0xFF8A9A86),
           brightness: Brightness.dark,
         ),
-        scaffoldBackgroundColor: const Color(0xFF171C18),
+        scaffoldBackgroundColor: _oledBlack ? Colors.black : const Color(0xFF171C18),
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF171C18),
           surfaceTintColor: Colors.transparent,
         ),
         cardTheme: CardThemeData(
-          color: const Color(0xFF222A23),
+          color: _oledBlack ? const Color(0xFF080808) : const Color(0xFF222A23),
           elevation: 0,
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
@@ -105,6 +114,8 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
       home: MushafReaderScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
+        oledBlack: _oledBlack,
+        onOledBlackChanged: _setOledBlack,
       ),
     );
   }
@@ -115,10 +126,14 @@ class MushafReaderScreen extends StatefulWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.oledBlack,
+    required this.onOledBlackChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool oledBlack;
+  final ValueChanged<bool> onOledBlackChanged;
 
   @override
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
@@ -299,6 +314,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         (_) => ReaderSettingsScreen(
           themeMode: widget.themeMode,
           onThemeModeChanged: widget.onThemeModeChanged,
+          oledBlack: widget.oledBlack,
+          onOledBlackChanged: widget.onOledBlackChanged,
         ),
       ),
     );

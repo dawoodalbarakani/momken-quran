@@ -24,10 +24,14 @@ class ReaderSettingsScreen extends StatelessWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.oledBlack,
+    required this.onOledBlackChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool oledBlack;
+  final ValueChanged<bool> onOledBlackChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +195,15 @@ class ReaderSettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 18),
+            if (isDark)
+              Card(child: SwitchListTile(
+                secondary: Icon(Icons.brightness_2_outlined, color: colors.primary),
+                title: const Text('أسود OLED'),
+                subtitle: const Text('خلفية سوداء خالصة للشاشات OLED عند تفعيل الوضع الداكن'),
+                value: oledBlack,
+                onChanged: onOledBlackChanged,
+              )),
             const SizedBox(height: 18),
             Text(
               'إعدادات المصحف',
