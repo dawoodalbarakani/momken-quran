@@ -321,7 +321,10 @@ void main() {
     await tester.tap(find.text('إلغاء الإخفاء'));
     await tester.tap(find.text('التدريب على الصفحة'));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(Slider), const Offset(48, 0));
+    await tester.pumpAndSettle();
 
+    expect(revealPosition, isNotNull);
     expect(maskAyah, 1);
     expect(maskPage, 1);
     expect(revealNext, 1);
