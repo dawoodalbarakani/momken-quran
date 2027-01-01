@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch:
 
 concurrency:
-  group: flutter-ci-${{ github.ref }}
+  group: flutter-ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'shared' }}
   cancel-in-progress: true
 
 permissions:
@@ -24,13 +25,15 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Flutter platform scaffolding
-        run: flutter create --project-name momken_quran --platforms=android,ios,web,windows,macos,linux .
-      - name: Prepare web SQLite runtime
-        run: dart run sqflite_common_ffi_web:setup
+        run: |
+          flutter create --project-name momken_quran --platforms=android,ios,web .
+          python3 tool/configure_platform_permissions.py
       - name: Install dependencies
         run: flutter pub get
-      - name: Prepare pinned QVP web engine assets
+      - name: Verify pinned QVP web engine assets
         run: bash tool/prepare_qvp_web_engine.sh
+      - name: Prepare native offline Tajweed scheme
+        run: python3 tool/prepare_qvp_tajweed_asset.py
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
@@ -48,9 +51,24 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Android platform scaffolding
-        run: flutter create --project-name momken_quran --platforms=android .
+        run: |
+          flutter create --project-name momken_quran --platforms=android .
+          python3 tool/configure_platform_permissions.py
       - name: Install dependencies
         run: flutter pub get
+      - name: Prepare native offline Tajweed scheme
+        run: python3 tool/prepare_qvp_tajweed_asset.py
+      - name: Restore persistent Android signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Configure the ANDROID_DEBUG_KEYSTORE_BASE64 repository secret before building installable APKs."
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - name: Build optimized ARM64 release APK
         run: |
           flutter build apk --release \
@@ -58,6 +76,23 @@ jobs:
             --split-per-abi \
             --obfuscate \
             --split-debug-info=build/symbols/android-arm64
+      - name: Build debug APK with the same signing key
+        run: flutter build apk --debug --target-platform=android-arm64 --split-per-abi
+      - name: Verify Debug and Release signing certificates match
+        shell: bash
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          RELEASE_APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          DEBUG_APK="build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk"
+          RELEASE_CERT="$("$APKSIGNER" verify --print-certs "$RELEASE_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          DEBUG_CERT="$("$APKSIGNER" verify --print-certs "$DEBUG_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          test -n "$RELEASE_CERT" && test -n "$DEBUG_CERT"
+          if [ "$RELEASE_CERT" != "$DEBUG_CERT" ]; then
+            echo "::error::Debug and Release APK signing certificates differ."
+            exit 1
+          fi
+          echo "Debug and Release use the same signing certificate: $RELEASE_CERT"
       - name: Report APK size
         run: |
           APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"

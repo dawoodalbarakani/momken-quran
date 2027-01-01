@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
+import 'package:momken_quran/data/quran_text_provider.dart';
+import 'package:momken_quran/data/reader_preferences.dart';
+import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
@@ -11,8 +14,28 @@ void main() {
   runApp(const MomkenQuranApp());
 }
 
-class MomkenQuranApp extends StatelessWidget {
+class MomkenQuranApp extends StatefulWidget {
   const MomkenQuranApp({super.key});
+
+  @override
+  State<MomkenQuranApp> createState() => _MomkenQuranAppState();
+}
+
+class _MomkenQuranAppState extends State<MomkenQuranApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    ReaderPreferences.loadThemeMode().then((mode) {
+      if (mounted) setState(() => _themeMode = mode);
+    });
+  }
+
+  void _setThemeMode(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+    unawaited(ReaderPreferences.saveThemeMode(mode));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,41 +57,237 @@ class MomkenQuranApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      themeMode: ThemeMode.system,
-      home: const MushafReaderScreen(),
+      themeMode: _themeMode,
+      home: MushafReaderScreen(
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
+      ),
     );
   }
 }
 
 class MushafReaderScreen extends StatefulWidget {
-  const MushafReaderScreen({super.key});
+  const MushafReaderScreen({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
 }
 
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
-  final _repository = QvpDataRepository();
+  late final _repository = QvpDataRepository(
+    onDownloadProgress: (received, total) {
+      if (!mounted || total <= 0) return;
+      setState(() => _downloadProgress = (received / total).clamp(0.0, 1.0));
+    },
+  );
   final _view = QvpViewController();
 
   QvpEngine? _engine;
   QvpAtlas? _atlas;
   QvpPage? _page;
+  QvpTajweed? _tajweed;
   Object? _error;
 
   bool _initializing = true;
+  double? _downloadProgress;
   bool _loadingPage = false;
   int _pageNumber = 1;
   int _wordHighlight = 0;
-  double? _pointerStartX;
-  double? _pointerStartY;
+  int _tajweedHandle = 0;
+  bool _tajweedEnabled = true;
+  bool _controlsVisible = false;
+  Timer? _controlsTimer;
+  Timer? _longPressTimer;
+  Offset? _pointerDownPosition;
+  bool _longPressHandled = false;
+  String _surahName = 'الفاتحة';
+  int _juzNumber = 1;
+  List<QvpDivision> _divisions = const [];
+
+  void _scheduleControlsHide() {
+    _controlsTimer?.cancel();
+    _controlsTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _controlsVisible = false);
+    });
+  }
+
+  void _revealControls() {
+    if (!mounted) return;
+    if (!_controlsVisible) setState(() => _controlsVisible = true);
+    _scheduleControlsHide();
+  }
+
+  void _toggleControls() {
+    if (!mounted) return;
+    _controlsTimer?.cancel();
+    setState(() => _controlsVisible = !_controlsVisible);
+    if (_controlsVisible) _scheduleControlsHide();
+  }
+
+  void _onPagePointerDown(PointerDownEvent event) {
+    _longPressTimer?.cancel();
+    _pointerDownPosition = event.localPosition;
+    _longPressHandled = false;
+    _longPressTimer = Timer(const Duration(milliseconds: 550), () {
+      if (!mounted || _pointerDownPosition == null) return;
+      _longPressHandled = true;
+      _handlePageLongPress(_pointerDownPosition!);
+    });
+  }
+
+  void _onPagePointerMove(PointerMoveEvent event) {
+    final down = _pointerDownPosition;
+    if (down == null || (event.localPosition - down).distance < 12) return;
+    _longPressTimer?.cancel();
+  }
+
+  void _onPagePointerUp(PointerUpEvent event) {
+    final down = _pointerDownPosition;
+    _pointerDownPosition = null;
+    _longPressTimer?.cancel();
+    if (_longPressHandled) {
+      _longPressHandled = false;
+      return;
+    }
+    if (down != null && (event.localPosition - down).distance < 12) {
+      _toggleControls();
+    }
+  }
+
+  void _handlePageLongPress(Offset localPosition) {
+    final page = _page;
+    if (page == null) return;
+    try {
+      final viewPosition = _view.toView(localPosition);
+      final hit = page.hitTestView(viewPosition.dx, viewPosition.dy);
+      if (hit == null) return;
+
+      if (hit.word >= 0 && hit.word < page.words.length) {
+        unawaited(_showWordDetails(page.words[hit.word]));
+        return;
+      }
+
+      if (hit.decoration >= 0 &&
+          hit.decoration < page.decorations.length) {
+        final decoration = page.decorations[hit.decoration];
+        if (decoration.surah > 0 && decoration.ayah > 0) {
+          unawaited(_showAyahDetails(decoration.surah, decoration.ayah));
+        }
+      }
+    } on StateError catch (error) {
+      debugPrint('Long-press hit testing unavailable: $error');
+    }
+  }
+
+  ({String surahName, int juzNumber, List<QvpDivision> divisions})
+      _metadataFor(QvpPage page, QvpAtlas atlas) {
+    if (page.words.isEmpty) {
+      return (
+        surahName: _surahName,
+        juzNumber: _juzNumber,
+        divisions: page.divisions(),
+      );
+    }
+    final firstWord = page.words.first;
+    return (
+      surahName: atlas.surah(firstWord.surah)?.arabic ?? _surahName,
+      juzNumber: atlas.juzOf(firstWord.surah, firstWord.ayah) ?? 1,
+      divisions: page.divisions(),
+    );
+  }
+
+
+  Future<void> _openSettings() async {
+    _revealControls();
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ReaderSettingsScreen(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+      ),
+    ));
+  }
+
+  Future<void> _openSearch() async {
+    _revealControls();
+    final target = await Navigator.of(context).push<int>(MaterialPageRoute<int>(
+      builder: (_) => const ReaderSearchScreen(),
+    ));
+    if (target != null) await _loadPage(target);
+  }
+
+  Future<void> _openNavigation() async {
+    _revealControls();
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'إغلاق الفهرس',
+      barrierColor: Colors.black54,
+      pageBuilder: (context, animation, secondaryAnimation) => Align(
+        alignment: Alignment.centerRight,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
+          child: ReaderNavigationPanel(
+            currentPage: _pageNumber,
+            onSelectPage: (page) => unawaited(_loadPage(page)),
+            onAction: _onBottomNavigation,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openToday() async {
+    _revealControls();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => ReaderTodaySheet(
+        currentPage: _pageNumber,
+        onContinue: () => Navigator.pop(context),
+      ),
+    );
+  }
+
+  void _onBottomNavigation(int index) {
+    _revealControls();
+    switch (index) {
+      case 0:
+        _showMessage('الملاحظات: سيتم ربطها بقاعدة الملاحظات المحلية.');
+        break;
+      case 1:
+        _showMessage('المفضلة: أضف آية إلى المفضلة من قائمة الآية.');
+        break;
+      case 2:
+        _showMessage('الفواصل المرجعية: إدارة العلامات المرجعية قيد الإعداد.');
+        break;
+      case 3:
+        _showMessage('الختمة: تتبع تقدم الختمة قيد الإعداد.');
+        break;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    unawaited(SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
-    ));
+    if (kIsWeb) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.immersiveSticky,
+      ));
+    } else {
+      unawaited(SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: const [],
+      ));
+    }
     unawaited(_initialize());
   }
 
@@ -76,12 +295,28 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     QvpEngine? engine;
     QvpAtlas? atlas;
     QvpPage? page;
+    QvpTajweed? tajweed;
     try {
       engine = kIsWeb ? await QvpEngine.initWeb() : QvpEngine.open();
       atlas = await _repository.loadAtlas(engine);
+      try {
+        tajweed = await _repository.loadTajweed(engine);
+      } catch (error) {
+        debugPrint('Tajweed scheme unavailable: $error');
+      }
       page = await _repository.loadPage(engine, 1);
+      try {
+        await _repository.attachLetters(page, 1);
+      } catch (error) {
+        debugPrint('Letter layer unavailable for page 1: $error');
+      }
+      if (_tajweedEnabled && page.hasLetters() && tajweed != null) {
+        _tajweedHandle = page.styleTajweed(tajweed);
+      }
+      final metadata = _metadataFor(page, atlas);
       if (!mounted) {
         page.dispose();
+        tajweed?.dispose();
         atlas.dispose();
         engine.dispose();
         return;
@@ -89,11 +324,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       setState(() {
         _engine = engine;
         _atlas = atlas;
+        _tajweed = tajweed;
+        _surahName = metadata.surahName;
+        _juzNumber = metadata.juzNumber;
+        _divisions = metadata.divisions;
         _page = page;
         _initializing = false;
       });
     } catch (error) {
       page?.dispose();
+      tajweed?.dispose();
       atlas?.dispose();
       engine?.dispose();
       if (!mounted) return;
@@ -115,8 +355,20 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _wordHighlight = 0;
     });
 
+    QvpPage? pendingPage;
     try {
       final next = await _repository.loadPage(engine, target);
+      pendingPage = next;
+      try {
+        await _repository.attachLetters(next, target);
+      } catch (error) {
+        debugPrint('Letter layer unavailable for page $target: $error');
+      }
+      final metadata = _metadataFor(next, _atlas!);
+      final scheme = _tajweed;
+      if (_tajweedEnabled && scheme != null && next.hasLetters()) {
+        _tajweedHandle = next.styleTajweed(scheme);
+      }
       if (!mounted) {
         next.dispose();
         return;
@@ -126,6 +378,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       setState(() {
         _page = next;
         _pageNumber = target;
+        _surahName = metadata.surahName;
+        _juzNumber = metadata.juzNumber;
+        _divisions = metadata.divisions;
         _loadingPage = false;
       });
 
@@ -134,39 +389,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           previous.dispose();
         });
       }
+      pendingPage = null;
       _view.fit();
     } catch (error) {
+      pendingPage?.dispose();
       if (!mounted) return;
       setState(() {
         _loadingPage = false;
         _error = error;
       });
-    }
-  }
-
-  void _handlePointerDown(PointerDownEvent event) {
-    _pointerStartX = event.position.dx;
-    _pointerStartY = event.position.dy;
-  }
-
-  void _handlePointerUp(PointerUpEvent event) {
-    final startX = _pointerStartX;
-    final startY = _pointerStartY;
-    _pointerStartX = null;
-    _pointerStartY = null;
-    if (startX == null || startY == null || _loadingPage || _page == null) {
-      return;
-    }
-
-    final dx = event.position.dx - startX;
-    final dy = event.position.dy - startY;
-
-    // Mushaf pages advance from right to left: swipe left for the next page.
-    if (dx.abs() < 56 || dx.abs() < dy.abs() * 1.25) return;
-    if (dx < 0) {
-      unawaited(_loadPage(_pageNumber + 1));
-    } else {
-      unawaited(_loadPage(_pageNumber - 1));
     }
   }
 
@@ -189,8 +420,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       SystemUiMode.edgeToEdge,
     ));
     _page?.dispose();
+    _tajweed?.dispose();
     _atlas?.dispose();
     _engine?.dispose();
+    _controlsTimer?.cancel();
+    _longPressTimer?.cancel();
     _view.dispose();
     _repository.dispose();
     super.dispose();
@@ -200,81 +434,259 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFF8F1E3);
+    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFFFFCF1);
     final ink = isDark ? const Color(0xFFECE7DC) : const Color(0xFF176B45);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: paper,
-        body: SafeArea(
-          child: Column(
+        body: Stack(
+            fit: StackFit.expand,
             children: [
-              _ReaderToolbar(
-                ink: ink,
-                onSettings: () => _showMessage('إعدادات المصحف'),
-                onCalendar: () => _showMessage('الفهرس والتقويم'),
-                onSearch: () => _showSearch(),
-                onMenu: () => _showMessage('قائمة السور والأجزاء'),
-              ),
-              Expanded(
-                child: Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerDown: _handlePointerDown,
-                  onPointerUp: _handlePointerUp,
-                  child: _initializing
-                      ? const _LoadingState()
-                      : _error != null
-                          ? _ErrorState(error: _error!, onRetry: _retry)
-                          : page == null
-                              ? const _LoadingState()
-                              : Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    QvpPageView(
-                                      page: page,
-                                      controller: _view,
-                                      layout: const QvpViewLayout(
-                                        padTop: 0,
-                                        padBottom: 0,
-                                        padSide: 0,
-                                      ),
-                                      paper: paper,
-                                      defaultInk: isDark
-                                          ? const Color(0xFFECE7DC)
-                                          : const Color(0xFF24201B),
-                                      onWordTap: (word, hit) {
-                                        if (_wordHighlight != 0) {
-                                          page.removeHighlight(_wordHighlight);
-                                        }
-                                        _wordHighlight = page.highlight(
-                                          T.word(word.index),
-                                          const QvpHighlightStyle(
-                                            mode: 'band',
-                                            band: 0x33176B52,
-                                            ms: 180,
-                                            layer: QvpLayer.selection,
-                                          ),
-                                        );
-                                      },
-                                      onDecorationTap: (decoration, hit) {},
-                                    ),
-                                    if (_loadingPage)
-                                      const Positioned(
-                                        top: 0,
-                                        left: 0,
-                                        right: 0,
-                                        child: LinearProgressIndicator(minHeight: 2),
-                                      ),
-                                  ],
+              Listener(
+                onPointerDown: _onPagePointerDown,
+                onPointerMove: _onPagePointerMove,
+                onPointerUp: _onPagePointerUp,
+                onPointerCancel: (_) {
+                  _pointerDownPosition = null;
+                  _longPressTimer?.cancel();
+                  _longPressHandled = false;
+                },
+                child: _initializing
+                    ? _LoadingState(progress: _downloadProgress)
+                    : _error != null
+                        ? _ErrorState(error: _error!, onRetry: _retry)
+                        : page == null
+                            ? _LoadingState(progress: _downloadProgress)
+                            : QvpPageView(
+                                page: page,
+                                labelLanguage: QvpLanguage.arabic,
+                                onSwipe: (pages) =>
+                                    unawaited(_loadPage(_pageNumber + pages)),
+                                selectionEnabled: false,
+                                controller: _view,
+                                layout: QvpViewLayout(
+                                  padTop: _controlsVisible ? 106 : 42,
+                                  padBottom: _controlsVisible ? 184 : 70,
+                                  padSide: 0,
+                                  gridLines: page.nLines,
+                                  fillHeight: false,
                                 ),
+                                paper: paper,
+                                defaultInk: isDark
+                                    ? const Color(0xFFECE7DC)
+                                    : const Color(0xFF24201B),
+                              ),
+              ),
+              if (_loadingPage)
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: KeyedSubtree(
+                    key: const ValueKey('reader-page-header'),
+                    child: ReaderPageHeader(
+                      surahName: _surahName,
+                      juzNumber: _juzNumber,
+                    ),
+                  ),
                 ),
               ),
-              _ReaderControls(
-                ink: ink,
-                paper: paper,
-                pageNumber: _pageNumber,
-                onPageChanged: (value) => unawaited(_loadPage(value.round())),
-                onPlay: () => _showMessage('تشغيل التلاوة الصوتية قيد الإعداد'),
+              Positioned(
+                top: 42,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: AnimatedOpacity(
+                    key: const ValueKey('reader-top-controls'),
+                    opacity: _controlsVisible ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Material(
+                      color: paper.withValues(alpha: isDark ? .96 : .94),
+                      elevation: 2,
+                      child: _ReaderToolbar(
+                        ink: ink,
+                        onSettings: _openSettings,
+                        onCalendar: _openToday,
+                        onSearch: _openSearch,
+                        onMenu: _openNavigation,
+                        onTajweed: _toggleTajweed,
+                        tajweedEnabled: _tajweedEnabled,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: KeyedSubtree(
+                    key: const ValueKey('reader-page-footer'),
+                    child: ReaderPageFooter(
+                      pageNumber: _pageNumber,
+                      divisions: _divisions,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 70,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: AnimatedOpacity(
+                    key: const ValueKey('reader-bottom-controls'),
+                    opacity: _controlsVisible ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Material(
+                      color: paper.withValues(alpha: isDark ? .97 : .96),
+                      elevation: 3,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ReaderControls(
+                            ink: ink,
+                            paper: paper,
+                            pageNumber: _pageNumber,
+                            onPageChanged: (value) {
+                              _revealControls();
+                              unawaited(_loadPage(value.round()));
+                            },
+                            onPlay: () {
+                              _revealControls();
+                              _showMessage('تشغيل التلاوة الصوتية قيد الإعداد');
+                            },
+                          ),
+                          const SizedBox(height: 2),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ),
+    );
+  }
+
+  void _toggleTajweed() {
+    _revealControls();
+    final page = _page;
+    final scheme = _tajweed;
+    if (page == null || scheme == null || !page.hasLetters()) {
+      _showMessage('بيانات التجويد غير متاحة لهذه الصفحة');
+      return;
+    }
+    setState(() {
+      _tajweedEnabled = !_tajweedEnabled;
+      if (_tajweedEnabled) {
+        _tajweedHandle = page.styleTajweed(scheme);
+      } else if (_tajweedHandle != 0) {
+        page.removeStyle(_tajweedHandle);
+        _tajweedHandle = 0;
+      }
+    });
+  }
+
+  Future<void> _showAyahDetails(int surah, int ayah) async {
+    final page = _page;
+    if (page == null) return;
+    if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
+    _wordHighlight = page.highlight(
+      T.ayah(surah, ayah),
+      const QvpHighlightStyle(
+        mode: 'band',
+        band: '#176b5240',
+        transitionMs: 160,
+        layer: QvpLayer.selection,
+      ),
+    );
+    final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('الآية $surah:$ayah',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 12),
+              SelectableText(ayahText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('التفسير'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showWordDetails(QvpWordInfo word) async {
+    final page = _page;
+    if (page == null) return;
+    if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
+    _wordHighlight = page.highlight(
+      T.ayah(word.surah, word.ayah),
+      const QvpHighlightStyle(
+        mode: 'band',
+        band: '#176b5240',
+        transitionMs: 160,
+        layer: QvpLayer.selection,
+      ),
+    );
+    final wordText = page.wordTextStandard(word.index);
+    final ayahText = page.text('${word.surah}:${word.ayah}');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('سورة ${word.surah} • الآية ${word.ayah} • الكلمة ${word.word}',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 12),
+              SelectableText(wordText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              SelectableText(ayahText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('التفسير'),
               ),
             ],
           ),
@@ -289,39 +701,41 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
-  Future<void> _showSearch() async {
-    final controller = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('البحث في القرآن الكريم'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'اكتب كلمة للبحث'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _showMessage('سيتم تفعيل البحث النصي في مرحلة لاحقة');
-            },
-            child: const Text('بحث'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-  }
+
 }
 
 class _LoadingState extends StatelessWidget {
-  const _LoadingState();
+  const _LoadingState({this.progress});
+
+  final double? progress;
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: CircularProgressIndicator(),
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 20),
+                const Text('تجهيز بيانات المصحف للاستخدام دون إنترنت'),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: progress),
+                if (progress != null) ...[
+                  const SizedBox(height: 8),
+                  Text('${(progress! * 100).round()}%'),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'يتم تنزيل الصفحات كاملة لأول مرة من إصدار Quran.ws الرسمي.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
       );
 }
 
@@ -376,6 +790,8 @@ class _ReaderToolbar extends StatelessWidget {
     required this.onCalendar,
     required this.onSearch,
     required this.onMenu,
+    required this.onTajweed,
+    required this.tajweedEnabled,
   });
 
   final Color ink;
@@ -383,6 +799,8 @@ class _ReaderToolbar extends StatelessWidget {
   final VoidCallback onCalendar;
   final VoidCallback onSearch;
   final VoidCallback onMenu;
+  final VoidCallback onTajweed;
+  final bool tajweedEnabled;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -398,6 +816,7 @@ class _ReaderToolbar extends StatelessWidget {
                 IconButton(onPressed: onCalendar, icon: Icon(Icons.calendar_month_outlined, color: ink, size: 28), tooltip: 'الفهرس'),
                 const SizedBox(width: 8),
                 IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
+                IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
               ]),
               IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
             ],
@@ -487,3 +906,6 @@ class _ReaderControls extends StatelessWidget {
         ),
       );
 }
+
+
+

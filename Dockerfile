@@ -6,9 +6,8 @@ WORKDIR /app
 COPY . .
 
 RUN flutter create --project-name momken_quran --platforms=web --no-pub .
-RUN dart run sqflite_common_ffi_web:setup
 RUN flutter pub get
-# Restore the exact QVP 0.8.0 web engine assets before Flutter bundles plugin assets.
+# Verify the qvp_flutter 1.0.1 web engine assets shipped by the package.
 RUN bash tool/prepare_qvp_web_engine.sh
 RUN flutter build web --release --wasm
 

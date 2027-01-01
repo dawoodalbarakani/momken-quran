@@ -1,29 +1,182 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/main.dart';
+import 'package:momken_quran/screens/reader_tools.dart';
+import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
-  testWidgets('matches the Ayah-style RTL Mushaf reader chrome', (tester) async {
+  testWidgets('reader chrome is hidden until a tap and auto-hides after inactivity', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+    expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
+
+    await tester.tapAt(const Offset(180, 350));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      1,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      1,
+    );
+
+    await tester.tapAt(const Offset(180, 350));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+    expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
+
+    await tester.tapAt(const Offset(180, 350));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      1,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      1,
+    );
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+  });
+
+  testWidgets('app remains Arabic RTL and has full-screen reader overlays', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.title, 'مصحف ممكن');
-
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Directionality &&
-            widget.textDirection == TextDirection.rtl,
-      ),
-      findsWidgets,
-    );
-
+    expect(app.locale, const Locale('ar'));
     expect(find.byType(AppBar), findsNothing);
-    expect(find.byTooltip('الإعدادات'), findsOneWidget);
-    expect(find.byTooltip('بحث'), findsOneWidget);
-    expect(find.byTooltip('القائمة'), findsOneWidget);
-    expect(find.text('علي جابر'), findsOneWidget);
-    expect(find.byType(Slider), findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey('reader-top-controls')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-bottom-controls')), findsOneWidget);
+  });
+
+  testWidgets('reader canvas is not inset by SafeArea', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+    expect(find.byType(SafeArea), findsNothing);
+  });
+
+  testWidgets('reader navigation actions live in the side panel', (tester) async {
+    var selectedAction = -1;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderNavigationPanel(
+          currentPage: 1,
+          onSelectPage: _noopPage,
+          onAction: (index) => selectedAction = index,
+        ),
+      ),
+    ));
+
+    expect(find.text('الملاحظات'), findsOneWidget);
+    expect(find.text('مميزة بنجمة'), findsOneWidget);
+    expect(find.text('الفواصل'), findsOneWidget);
+    expect(find.text('الختمة'), findsOneWidget);
+    expect(find.text('السور'), findsWidgets);
+
+    await tester.tap(find.text('الملاحظات'));
+    expect(selectedAction, 0);
+    await tester.tap(find.text('الختمة'));
+    expect(selectedAction, 3);
+  });
+
+
+  testWidgets('page header shows the current surah and juz', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: ReaderPageHeader(surahName: 'الفاتحة', juzNumber: 1),
+      ),
+    ));
+    expect(find.text('سورة الفاتحة'), findsOneWidget);
+    expect(find.text('الجزء ١'), findsOneWidget);
+  });
+
+  testWidgets('page footer shows page number and divisions starting on page', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderPageFooter(
+          pageNumber: 1,
+          divisions: const [
+            QvpDivision(division: 'juz', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
+            QvpDivision(division: 'rubuAlHizb', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
+          ],
+        ),
+      ),
+    ));
+    expect(find.text('الصفحة ١'), findsOneWidget);
+    expect(find.text('الجزء ١'), findsOneWidget);
+    expect(find.text('ربع الحزب ١'), findsOneWidget);
+  });
+
+  testWidgets('settings allows the reader theme to be changed', (tester) async {
+    var selected = ThemeMode.system;
+    await tester.pumpWidget(MaterialApp(
+      home: ReaderSettingsScreen(
+        themeMode: selected,
+        onThemeModeChanged: (mode) => selected = mode,
+      ),
+    ));
+
+    await tester.tap(find.text('الوضع الداكن'));
+    expect(selected, ThemeMode.dark);
+  });
+
+  testWidgets('search screen opens as a dedicated page', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ReaderSearchScreen()));
+    expect(find.text('البحث في القرآن الكريم'), findsOneWidget);
+    expect(find.byType(SearchBar), findsOneWidget);
+  });
+
+  testWidgets('today sheet shows the current reading position', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) => ElevatedButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            builder: (_) => const ReaderTodaySheet(
+              currentPage: 25,
+              onContinue: _noop,
+            ),
+          ),
+          child: const Text('open'),
+        )),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('ورد اليوم'), findsOneWidget);
+    expect(find.text('آخر صفحة مفتوحة: 25 من 604'), findsOneWidget);
   });
 }
+
+void _noop() {}
+
+void _noopPage(int _) {}
