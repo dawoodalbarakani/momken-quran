@@ -824,12 +824,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 ),
               ),
             ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
       ),
     );
