@@ -486,6 +486,55 @@ class _ReaderLibraryScreenState extends State<ReaderLibraryScreen> {
     _entries = ReaderLibraryStore.entries(kind: widget.kind);
   }
 
+  Future<void> _editNote(ReaderLibraryEntry entry) async {
+    final controller = TextEditingController(text: entry.note);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تعديل الملاحظة'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              hintText: 'اكتب ملاحظتك الخاصة...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (result == null || result.trim().isEmpty) return;
+    await ReaderLibraryStore.save(ReaderLibraryEntry(
+      id: entry.id,
+      kind: entry.kind,
+      surah: entry.surah,
+      ayah: entry.ayah,
+      page: entry.page,
+      text: entry.text,
+      note: result.trim(),
+      createdAt: DateTime.now(),
+    ));
+    if (!mounted) return;
+    setState(_reload);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم تحديث الملاحظة')),
+    );
+  }
+
   Future<void> _remove(ReaderLibraryEntry entry) async {
     await ReaderLibraryStore.remove(entry.id);
     if (!mounted) return;
@@ -568,10 +617,21 @@ class _ReaderLibraryScreenState extends State<ReaderLibraryScreen> {
                         Navigator.pop(context);
                         widget.onSelectPage(entry.page);
                       },
-                      trailing: IconButton(
-                        tooltip: 'حذف',
-                        onPressed: () => _remove(entry),
-                        icon: const Icon(Icons.delete_outline),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (entry.kind == ReaderLibraryKind.note)
+                            IconButton(
+                              tooltip: 'تعديل الملاحظة',
+                              onPressed: () => _editNote(entry),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                          IconButton(
+                            tooltip: 'حذف',
+                            onPressed: () => _remove(entry),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
                       ),
                     ),
                   );
