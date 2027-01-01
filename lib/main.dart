@@ -7,7 +7,9 @@ import 'package:momken_quran/data/qvp_data_repository.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:momken_quran/data/reader_preferences.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
+import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
+import 'package:momken_quran/screens/reader_khatma_screen.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
@@ -309,6 +311,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  Future<void> _openKhatma() async {
+    _revealControls();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ReaderKhatmaScreen(
+          currentPage: _pageNumber,
+          onContinue: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
   void _onBottomNavigation(int index) {
     _revealControls();
     switch (index) {
@@ -322,7 +336,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         unawaited(_openLibrary(ReaderLibraryKind.bookmark));
         break;
       case 3:
-        _showMessage('إدارة الختمة ستكون ضمن المرحلة التالية من مكتبة القراءة.');
+        unawaited(_openKhatma());
         break;
     }
   }
@@ -458,6 +472,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _pageNumber = savedPage;
         _initializing = false;
       });
+      unawaited(ReadingPlanStore.recordPageRead(savedPage));
     } catch (error) {
       page?.dispose();
       tajweed?.dispose();
@@ -511,6 +526,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _loadingPage = false;
       });
       unawaited(ReaderLibraryStore.saveLastPage(target));
+      unawaited(ReadingPlanStore.recordPageRead(target));
 
       if (previous != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -821,44 +837,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         kind: ReaderLibraryKind.note,
                         surah: surah,
                         ayah: ayah,
-                        text: ayahText,
-                      ),
-                      icon: const Icon(Icons.note_add_outlined),
-                      label: const Text('إضافة ملاحظة'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _saveLibraryEntry(
-                        kind: ReaderLibraryKind.favorite,
-                        surah: word.surah,
-                        ayah: word.ayah,
-                        text: ayahText,
-                      ),
-                      icon: const Icon(Icons.star_outline_rounded),
-                      label: const Text('إضافة للمفضلة'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _saveLibraryEntry(
-                        kind: ReaderLibraryKind.bookmark,
-                        surah: word.surah,
-                        ayah: word.ayah,
-                        text: ayahText,
-                      ),
-                      icon: const Icon(Icons.bookmark_add_outlined),
-                      label: const Text('حفظ فاصل'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _saveLibraryEntry(
-                        kind: ReaderLibraryKind.note,
-                        surah: word.surah,
-                        ayah: word.ayah,
                         text: ayahText,
                       ),
                       icon: const Icon(Icons.note_add_outlined),
