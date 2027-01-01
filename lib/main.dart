@@ -429,7 +429,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       } catch (error) {
         debugPrint('Tajweed scheme unavailable: $error');
       }
-      page = await _repository.loadPage(engine, 1);
+      final savedPage = await ReaderLibraryStore.lastPage();
+      page = await _repository.loadPage(engine, savedPage);
       try {
         await _repository.attachLetters(page, 1);
       } catch (error) {
@@ -454,6 +455,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _juzNumber = metadata.juzNumber;
         _divisions = metadata.divisions;
         _page = page;
+        _pageNumber = savedPage;
         _initializing = false;
       });
     } catch (error) {
@@ -789,6 +791,82 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.favorite,
+                        surah: surah,
+                        ayah: ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.star_outline_rounded),
+                      label: const Text('إضافة للمفضلة'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.bookmark,
+                        surah: surah,
+                        ayah: ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.bookmark_add_outlined),
+                      label: const Text('حفظ فاصل'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.note,
+                        surah: surah,
+                        ayah: ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.note_add_outlined),
+                      label: const Text('إضافة ملاحظة'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.favorite,
+                        surah: word.surah,
+                        ayah: word.ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.star_outline_rounded),
+                      label: const Text('إضافة للمفضلة'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.bookmark,
+                        surah: word.surah,
+                        ayah: word.ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.bookmark_add_outlined),
+                      label: const Text('حفظ فاصل'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _saveLibraryEntry(
+                        kind: ReaderLibraryKind.note,
+                        surah: word.surah,
+                        ayah: word.ayah,
+                        text: ayahText,
+                      ),
+                      icon: const Icon(Icons.note_add_outlined),
+                      label: const Text('إضافة ملاحظة'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () => _showMessage(
                     'سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير',
