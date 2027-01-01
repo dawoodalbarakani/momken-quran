@@ -171,7 +171,11 @@ void main() {
       'الصفحة السابقة',
       'الصفحة التالية',
     ]) {
-      final button = tester.widget<IconButton>(find.byTooltip(tooltip));
+      final button = tester.widget<IconButton>(
+        find.byWidgetPredicate(
+          (widget) => widget is IconButton && widget.tooltip == tooltip,
+        ),
+      );
       expect(button.constraints?.minWidth, greaterThanOrEqualTo(48));
       expect(button.constraints?.minHeight, greaterThanOrEqualTo(48));
     }
