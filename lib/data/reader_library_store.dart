@@ -26,15 +26,44 @@ class ReaderLibraryEntry {
   final DateTime createdAt;
 
   factory ReaderLibraryEntry.fromJson(Map<String, Object?> json) {
+    final id = json['id'];
+    final kindName = json['kind'];
+    final surah = json['surah'];
+    final ayah = json['ayah'];
+    final page = json['page'];
+    final createdAt = json['createdAt'];
+    if (id is! String || id.isEmpty ||
+        kindName is! String ||
+        surah is! int || surah < 1 || surah > 114 ||
+        ayah is! int || ayah < 1 ||
+        page is! int || page < 1 || page > 604 ||
+        createdAt is! String) {
+      throw const FormatException('Invalid reader library entry');
+    }
+    ReaderLibraryKind? kind;
+    for (final candidate in ReaderLibraryKind.values) {
+      if (candidate.name == kindName) {
+        kind = candidate;
+        break;
+      }
+    }
+    if (kind == null) {
+      throw const FormatException('Unknown reader library kind');
+    }
+    final text = json['text'];
+    final note = json['note'];
+    if (text != null && text is! String || note != null && note is! String) {
+      throw const FormatException('Invalid reader library text');
+    }
     return ReaderLibraryEntry(
-      id: json['id'] as String,
-      kind: ReaderLibraryKind.values.byName(json['kind'] as String),
-      surah: json['surah'] as int,
-      ayah: json['ayah'] as int,
-      page: json['page'] as int,
-      text: json['text'] as String? ?? '',
-      note: json['note'] as String? ?? '',
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      id: id,
+      kind: kind,
+      surah: surah,
+      ayah: ayah,
+      page: page,
+      text: text as String? ?? '',
+      note: note as String? ?? '',
+      createdAt: DateTime.parse(createdAt),
     );
   }
 
@@ -65,10 +94,19 @@ class ReaderLibraryStore {
     if (raw == null || raw.isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw) as List<Object?>;
-      final all = decoded
-          .whereType<Map<String, Object?>>()
-          .map(ReaderLibraryEntry.fromJson)
-          .toList(growable: false);
+      final all = <ReaderLibraryEntry>[];
+      for (final value in decoded) {
+        if (value is! Map) continue;
+        try {
+          all.add(ReaderLibraryEntry.fromJson(value.cast<String, Object?>()));
+        } on FormatException {
+          // Ignore a malformed record without hiding valid saved entries.
+        } on TypeError {
+          // Ignore records with an invalid JSON field type.
+        } on ArgumentError {
+          // Ignore records that cannot be converted to the expected map shape.
+        }
+      }
       final filtered = kind == null
           ? all
           : all.where((entry) => entry.kind == kind).toList(growable: false);
