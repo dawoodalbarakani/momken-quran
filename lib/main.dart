@@ -1185,24 +1185,49 @@ class _ReaderToolbar extends StatelessWidget {
   final bool tajweedEnabled;
   final VoidCallback onMemorization;
 
+  Widget _action({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color? color,
+  }) => IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(icon, color: color ?? ink, size: 22),
+      );
+
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 64,
+        height: 54,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(children: [
-                IconButton(onPressed: onSettings, icon: Icon(Icons.settings, color: ink, size: 28), tooltip: 'الإعدادات'),
-                const SizedBox(width: 12),
-                IconButton(onPressed: onCalendar, icon: Icon(Icons.calendar_month_outlined, color: ink, size: 28), tooltip: 'الفهرس'),
-                const SizedBox(width: 8),
-                IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
-                IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
-                IconButton(onPressed: onMemorization, icon: Icon(Icons.psychology_outlined, color: ink, size: 26), tooltip: 'التدريب على الحفظ'),
-              ]),
-              IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _action(tooltip: 'الإعدادات', icon: Icons.settings_outlined, onPressed: onSettings),
+                      _action(tooltip: 'ورد اليوم', icon: Icons.calendar_month_outlined, onPressed: onCalendar),
+                      _action(tooltip: 'بحث', icon: Icons.search_rounded, onPressed: onSearch),
+                      _action(
+                        tooltip: tajweedEnabled ? 'إيقاف ألوان التجويد' : 'تفعيل ألوان التجويد',
+                        icon: Icons.palette_outlined,
+                        onPressed: onTajweed,
+                        color: tajweedEnabled ? ink : ink.withValues(alpha: .4),
+                      ),
+                      _action(tooltip: 'التدريب على الحفظ', icon: Icons.psychology_outlined, onPressed: onMemorization),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _action(tooltip: 'الفهرس والتنقل', icon: Icons.toc_rounded, onPressed: onMenu),
             ],
           ),
         ),
@@ -1215,6 +1240,8 @@ class _ReaderControls extends StatelessWidget {
     required this.paper,
     required this.pageNumber,
     required this.onPageChanged,
+    required this.onPrevious,
+    required this.onNext,
     required this.onPlay,
   });
 
@@ -1222,55 +1249,62 @@ class _ReaderControls extends StatelessWidget {
   final Color paper;
   final int pageNumber;
   final ValueChanged<double> onPageChanged;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
   final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) => Container(
         color: paper,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Material(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(18),
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 onTap: onPlay,
                 child: SizedBox(
-                  height: 56,
+                  height: 48,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.headphones_outlined, color: ink, size: 25),
-                      const SizedBox(width: 12),
+                      Icon(Icons.play_circle_outline_rounded,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                          size: 25),
+                      const SizedBox(width: 10),
                       Text(
-                        'التلاوة الصوتية غير متاحة بعد',
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        'تشغيل التلاوة',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
-                      const SizedBox(width: 8),
-                      Icon(Icons.info_outline, color: ink.withValues(alpha: .7), size: 18),
                     ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.menu_book_outlined, color: ink, size: 25),
+                IconButton(
+                  tooltip: 'الصفحة السابقة',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                  onPressed: pageNumber > 1 ? onPrevious : null,
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
                 Expanded(
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       activeTrackColor: ink,
                       inactiveTrackColor: Theme.of(context).colorScheme.outlineVariant,
                       thumbColor: ink,
-                      overlayColor: ink.withValues(alpha: 0.12),
-                      trackHeight: 8,
+                      overlayColor: ink.withValues(alpha: .12),
+                      trackHeight: 5,
                     ),
                     child: Slider(
                       min: 1,
@@ -1283,13 +1317,22 @@ class _ReaderControls extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 34,
-                  child: Column(
-                    children: [
-                      Icon(Icons.undo_rounded, color: ink, size: 25),
-                      Text('$pageNumber', style: TextStyle(color: ink, fontSize: 11)),
-                    ],
+                  width: 58,
+                  child: Text(
+                    '${_arabicNumber(pageNumber)} / ٦٠٤',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'الصفحة التالية',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                  onPressed: pageNumber < 604 ? onNext : null,
+                  icon: const Icon(Icons.chevron_left_rounded),
                 ),
               ],
             ),
@@ -1297,6 +1340,3 @@ class _ReaderControls extends StatelessWidget {
         ),
       );
 }
-
-
-
