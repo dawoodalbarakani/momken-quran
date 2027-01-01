@@ -253,6 +253,9 @@ void main() {
     ));
     expect(find.text('سورة الفاتحة'), findsOneWidget);
     expect(find.text('الجزء ١'), findsOneWidget);
+    final headerDecoration = tester.widget<DecoratedBox>(find.descendant(of: find.byType(ReaderPageHeader), matching: find.byType(DecoratedBox)));
+    expect(headerDecoration.decoration, isA<BoxDecoration>());
+    expect((headerDecoration.decoration as BoxDecoration).border, isNull);
     final juz = tester.getRect(find.byKey(const ValueKey('reader-header-juz')));
     final surah = tester.getRect(find.byKey(const ValueKey('reader-header-surah')));
     expect(juz.center.dx, greaterThan(surah.center.dx));

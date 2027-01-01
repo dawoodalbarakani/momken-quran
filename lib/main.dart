@@ -184,6 +184,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   bool _loadingPage = false;
   int _pageNumber = 1;
   int _wordHighlight = 0;
+  int _letterStyleHandle = 0;
   int _tajweedHandle = 0;
   late bool _tajweedEnabled;
   int? _selectedSurah;
@@ -330,7 +331,25 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (hit == null) return;
 
       if (hit.word >= 0 && hit.word < page.words.length) {
-        unawaited(_showWordDetails(page.words[hit.word]));
+        final word = page.words[hit.word];
+        QvpLetter? selectedLetter;
+        String? selectedMarkName;
+        int? tajweedClassIndex;
+        if (page.hasLetters()) {
+          final letterHit = page.hitTestLetterView(viewPosition.dx, viewPosition.dy, QvpHitOptions(maxDistance: widget.qvpSettings.hitMaxDistance));
+          if (letterHit != null && letterHit.isExact && letterHit.word == hit.word && letterHit.letter >= 0) {
+            final candidate = page.letter(hit.word, letterHit.letter);
+            if (candidate != null && candidate.hasInk) {
+              selectedLetter = candidate;
+              selectedMarkName = letterHit.markName.trim().isEmpty ? null : letterHit.markName.trim();
+              final scheme = _tajweed;
+              if (scheme != null && candidate.at >= 0) tajweedClassIndex = page.tajweedClassAt(scheme, hit.word, candidate.at);
+              if (_letterStyleHandle != 0) { page.removeStyle(_letterStyleHandle); _letterStyleHandle = 0; }
+              _letterStyleHandle = page.style(Sel.letter(hit.word, letterHit.letter), '#D6A447', transitionMs: 140, layer: QvpLayer.selection);
+            }
+          }
+        }
+        unawaited(_showWordDetails(word, selectedLetter: selectedLetter, selectedMarkName: selectedMarkName, tajweedClassIndex: tajweedClassIndex));
         return;
       }
 
@@ -965,14 +984,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 panZoomEnabled: widget.qvpSettings.panZoomEnabled,
                                 maxZoom: widget.qvpSettings.maxZoom,
                                 hitMaxDistance: widget.qvpSettings.hitMaxDistance,
-                                paperShadow: widget.qvpSettings.paperShadow,
+                                paperShadow: false,
                                 controller: _view,
                                 layout: QvpViewLayout(
                                   // The header and footer are permanent parts of the page.
                                   // Toolbars are independent overlays and reserve space only
                                   // while visible.
-                                  padTop: 42 + (_controlsVisible ? 54 : 0),
-                                  padBottom: 42 + (_controlsVisible ? 104 : 0),
+                                  padTop: 42,
+                                  padBottom: 42,
                                   padSide: widget.qvpSettings.padSide,
                                   lineSpacing: widget.qvpSettings.lineSpacing,
                                   maxAspectSlack: widget.qvpSettings.maxAspectSlack,
@@ -1025,7 +1044,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               ),
               // Toolbars remain independent, transient reader controls.
               Positioned(
-                top: 42,
+                top: 0,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -1057,7 +1076,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 ),
               ),
               Positioned(
-                bottom: 42,
+                bottom: 0,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -1249,7 +1268,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
-  Future<void> _showWordDetails(QvpWordInfo word) async {
+  Future<void> _showWordDetails(
+    QvpWordInfo word, {
+    QvpLetter? selectedLetter,
+    String? selectedMarkName,
+    int? tajweedClassIndex,
+  }) async {
     final page = _page;
     if (page == null) return;
     _selectedSurah = word.surah;
@@ -1267,6 +1291,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     final wordText = page.wordTextStandard(word.index);
     final wordSvg = page.cropSvg(T.word(word.index));
     final ayahText = page.text('${word.surah}:${word.ayah}');
+    final tajweedLabel = _tajweed != null && tajweedClassIndex != null && tajweedClassIndex >= 0 && tajweedClassIndex < _tajweed!.classes.length
+        ? (_tajweed!.classes[tajweedClassIndex].label['ar'] ?? _tajweed!.classes[tajweedClassIndex].id) : null;
     if (!context.mounted) return;
     final surahName = _atlas?.surah(word.surah)?.arabic ?? 'السورة ${word.surah}';
     await showModalBottomSheet<void>(
@@ -1331,7 +1357,20 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                if (selectedLetter != null) ...[
+                  const SizedBox(height: 12),
+                  Card(key: const ValueKey('qvp-selected-letter-details'), child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('الحرف المحدد', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      Center(child: Text(selectedLetter.text, key: const ValueKey('qvp-selected-letter-glyph'), style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary))),
+                      if (selectedMarkName != null) ...[const SizedBox(height: 6), Text('العلامة: $selectedMarkName')],
+                      if (tajweedLabel != null) ...[const SizedBox(height: 6), Text('حكم التجويد: $tajweedLabel', key: const ValueKey('qvp-selected-letter-tajweed'))],
+                    ]),
+                  )),
+                ]
+                ,const SizedBox(height: 12),
                 if (_engine != null && _atlas != null)
                   Card(
                     child: Padding(

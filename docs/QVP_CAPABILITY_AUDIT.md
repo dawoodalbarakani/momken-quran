@@ -13,10 +13,10 @@
 | Cross-page navigation metadata | `QvpAtlas`: `pageOf`, `pageRange`, `surah`, `juz`, `hizb`, `rubuAlHizb`, `searchSurahs` | Atlas is loaded and used for reader metadata/navigation. |
 | Letter geometry | Matching `NNN.qvl`; `attachLetters`, `letters`, `letterMembers`, `letterAtOffset` | Native pinned archive contains all 604 matching QVL layers; each page attaches its own verified layer before letter-aware features are used. Web remains conditional on its CDN manifest. |
 | Word hit-testing | `hitTestView`, `hitTestExactView`, `hitTest` | Used by the custom long-press path with the persisted hitMaxDistance passed through QvpHitOptions; short tap remains reserved for reader controls. |
-| Letter hit-testing | `hitTestLetterView`, `hitTestLetter` | QVL data is present on all native pages; exact letter hit-testing is available for future letter-specific actions while the approved long-press action remains word-scoped. |
+| Letter hit-testing | `hitTestLetterView`, `hitTestLetter` | Integrated into long press: only exact hits with a valid letter index in the same word as the primary word hit are accepted; otherwise the app falls back to the word sheet. The selected glyph receives a letter-only style. |
 | Word-level highlighting | `highlight(T.word(index), style)` | Used for the selected word. |
 | Ayah highlighting | `highlight(T.ayah(surah, ayah), style)` | Used for ayah details. |
-| Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring is applied on every native page after its matching QVL attaches. Per-letter rule explanation remains a separate interaction. |
+| Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring is applied after matching QVL attaches. Exact letter long press resolves the rule using the letter's code-point offset and displays the scheme-provided Arabic class label when available. |
 | Memorisation masks | `mask`, `maskFrom`, `maskOptions`, `unmaskNext`, `maskBack`, `removeMask` | Page/selected-ayah mask controls are integrated. |
 | Progressive reveal | `revealStart`, `revealGoto`, `revealStepOf`, `revealStop` | Integrated in the memorisation sheet. |
 | Page layout and page palette | `QvpViewLayout`, `QvpLayoutSpec`, `QvpPageView.paper/defaultInk` | Persistent settings drive layout and a shared page appearance selector (auto/light/dark/paper) drives QVP paper and ink immediately; header/footer reservations and page grid remain app-controlled. QVO dress palette integration is a separate pending step. |
@@ -36,7 +36,7 @@
 
 ### Word and letter interaction
 - Hit-test a point in viewport coordinates with `hitTestView`; `QvpPageView` also exposes `onWordTap`, `onDecorationTap` and `onEmptyTap` callbacks.
-- The current app intentionally uses its own pointer listener for the required short-tap / long-press contract instead of enabling QVP's built-in drag selection. The app passes QvpHitOptions(maxDistance: hitMaxDistance) to the long-press hit test; QVP defines maxDistance <= 0 as unlimited.
+- The current app intentionally uses its own pointer listener for the required short-tap / long-press contract instead of enabling QVP's built-in drag selection. The app passes QvpHitOptions(maxDistance: hitMaxDistance) to both word and letter long-press hit tests; QVP defines maxDistance <= 0 as unlimited.
 - Hit-test a letter/mark with `hitTestLetterView`; inspect `word`, `letter`, `at`, `mark`, `markName`, `isExact` and distance.
 - Read a word's letters and their vector members, and map text offsets to letter indices.
 - Apply letter-level styles with `QvpLetterQuery` and `styleLetters`.
@@ -55,7 +55,7 @@
 
 ### Layout and zoom
 - Layout accepts viewport dimensions, top/bottom/left/right padding, line spacing, fill-height, grid lines, crop margins, aspect slack, reflow, banner zoom and surah-header frames.
-- The Flutter view wrapper exposes page paper/ink colours, page shadow, hit distance, selection enablement, pan/zoom enablement, selection band and maximum zoom.
+- The Flutter view wrapper exposes page paper/ink colours, hit distance, selection enablement, pan/zoom enablement, selection band and maximum zoom. Momken disables the paper shadow to remove the framed-sheet appearance.
 - Momken persists the Flutter-exposed reader controls locally. It deliberately keeps selection disabled to preserve short-tap controls and long-press word details.
 - `cropLeft`, `cropRight`, `bannerZoom` and `reflow` exist on the lower-level `QvpLayoutSpec`, but are not exposed by `QvpViewLayout` in Flutter 1.0.2; the app does not show inert controls for them.
 - Zoom modes are stepped, continuous and magnify. Do not enable a new mode without validating page legibility and the existing page 1–2 layout requirements.
@@ -68,7 +68,7 @@
 ## 3. Integration priorities
 
 1. **Keep the current word long-press contract.** Short tap continues to toggle reader controls; long press selects one word, highlights that word only, and opens the existing bottom sheet. Movement cancels the long-press timer. Do not turn on QVP's drag-selection gesture as a side effect.
-2. **Add letter-aware details only as an explicit extension.** Use `hitTestLetterView` after confirming the matching page's letter layer is attached. Keep word details as the fallback when the letter hit is absent or inexact. Do not infer a character offset from the word hit.
+2. **Preserve exact letter-aware long press.** Use `hitTestLetterView` only after confirming the matching page's letter layer is attached. Require an exact hit, a valid letter index, and a matching word index; otherwise keep the word details fallback. Read the character offset from the QVL letter record, not from the word hit. Apply a letter-only style and resolve the Tajweed class with `tajweedClassAt` when the scheme and offset are available.
 3. **Expose the Tajweed legend and per-letter rule.** Use the loaded scheme's own legend and `tajweedClassAt`; do not hardcode a separate rule-to-colour map.
 4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
 5. **Validate passage previews and QVO dressing on physical Android.** The QVP passage preview uses the same licensed QVO ayah medallion and dark palette as the full-page reader; verify painting, cross-page clipping, opening-page frames, layout and disposal on-device.

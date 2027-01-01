@@ -366,14 +366,7 @@ class ReaderSettingsScreen extends StatelessWidget {
                   onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(fillHeight: value)),
                 ),
                 const Divider(height: 1),
-                SwitchListTile.adaptive(
-                  key: const ValueKey('qvp-paper-shadow'),
-                  title: const Text('ظل ورقة المصحف'),
-                  subtitle: const Text('إظهار ظل خفيف حول مساحة الورقة'),
-                  value: qvpSettings.paperShadow,
-                  onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(paperShadow: value)),
-                ),
-                const Divider(height: 1),
+
                 SwitchListTile.adaptive(
                   key: const ValueKey('qvp-surah-frames'),
                   title: const Text('إطارات أسماء السور الأصلية'),
@@ -887,7 +880,7 @@ class ReaderPageHeader extends StatelessWidget {
       color: colors.surface,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: .7), width: .7)),
+          border: Border(bottom: BorderSide(color: Colors.transparent, width: 0)),
         ),
         child: SizedBox(
           height: 42,
@@ -978,8 +971,8 @@ class ReaderPageFooter extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
-              color: colors.outlineVariant.withValues(alpha: .7),
-              width: .7,
+              color: Colors.transparent,
+              width: 0,
             ),
           ),
         ),
