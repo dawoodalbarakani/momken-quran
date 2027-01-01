@@ -286,6 +286,7 @@ void main() {
     var clearMask = 0;
     var toggleReveal = 0;
     double? revealPosition;
+    var maskMode = 'hide';
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -296,6 +297,8 @@ void main() {
           revealStepCount: 5,
           maskedWords: 12,
           hiddenWords: 8,
+          maskMode: maskMode,
+          onMaskModeChanged: (value) => maskMode = value,
           onMaskSelectedAyah: () => maskAyah++,
           onMaskPage: () => maskPage++,
           onRevealNext: () => revealNext++,
@@ -307,6 +310,10 @@ void main() {
       ),
     ));
 
+    await tester.tap(find.text('إخفاء').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حجب').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('إخفاء الآية المحددة'));
     await tester.tap(find.text('إخفاء الصفحة'));
     await tester.tap(find.text('كشف الكلمة التالية'));
@@ -321,6 +328,7 @@ void main() {
     expect(hideBack, 1);
     expect(clearMask, 1);
     expect(toggleReveal, 1);
+    expect(maskMode, 'block');
     expect(find.text('8 من 12 كلمة مخفية'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
