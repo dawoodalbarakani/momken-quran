@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
@@ -19,35 +20,228 @@ const _surahNames = <String>[
 ];
 
 class ReaderSettingsScreen extends StatelessWidget {
-  const ReaderSettingsScreen({super.key, required this.themeMode, required this.onThemeModeChanged});
+  const ReaderSettingsScreen({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('المظهر', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Card(child: Column(children: [
-            RadioListTile<ThemeMode>(value: ThemeMode.system, groupValue: themeMode, title: const Text('حسب إعدادات الجهاز'), secondary: const Icon(Icons.brightness_auto_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
-            RadioListTile<ThemeMode>(value: ThemeMode.light, groupValue: themeMode, title: const Text('الوضع الفاتح'), secondary: const Icon(Icons.light_mode_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
-            RadioListTile<ThemeMode>(value: ThemeMode.dark, groupValue: themeMode, title: const Text('الوضع الداكن'), secondary: const Icon(Icons.dark_mode_outlined), onChanged: (v) { if (v != null) onThemeModeChanged(v); }),
-          ])),
-          const SizedBox(height: 20),
-          Text('القراءة', style: Theme.of(context).textTheme.titleMedium),
-          const Card(child: ListTile(leading: Icon(Icons.menu_book_outlined), title: Text('مصحف حفص – المدينة المنورة'), subtitle: Text('رواية حفص عن عاصم • 604 صفحات'))),
-          const SizedBox(height: 12),
-          Text('معلومات التطبيق', style: Theme.of(context).textTheme.titleMedium),
-          const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('مصحف ممكن'), subtitle: Text('محرك العرض Quran.ws QVP'))),
-        ],
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final resolvedMode = isDark ? 'الوضع الداكن' : 'الوضع الفاتح';
+
+    Widget themeOption({
+      required ThemeMode mode,
+      required String title,
+      required String subtitle,
+      required IconData icon,
+    }) {
+      final selected = themeMode == mode;
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected
+              ? colors.primaryContainer.withValues(alpha: .48)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: RadioListTile<ThemeMode>(
+          value: mode,
+          groupValue: themeMode,
+          selected: selected,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+          secondary: Icon(icon, color: selected ? colors.primary : colors.onSurfaceVariant),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(subtitle),
+          onChanged: (value) {
+            if (value != null) onThemeModeChanged(value);
+          },
+        ),
+      );
+    }
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الإعدادات'),
+          centerTitle: false,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            Text(
+              'تخصيص تجربة القراءة',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: colors.outlineVariant.withValues(alpha: .65)),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SvgPicture.asset(
+                          'assets/quran-assets/ayah-marker-hafs-kfgqpc-1441-mono.svg',
+                          key: const ValueKey('quran-theme-ornament'),
+                          fit: BoxFit.contain,
+                          colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                          semanticsLabel: 'زخرفة علامة الآية من مصحف المدينة',
+                        ),
+                        Text(
+                          '١',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مظهر المصحف',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'يتبع سمة التطبيق تلقائيًا',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: Text(
+                            resolvedMode,
+                            key: ValueKey(isDark),
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.auto_awesome_rounded, color: colors.primary),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'مظهر التطبيق',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  children: [
+                    themeOption(
+                      mode: ThemeMode.system,
+                      title: 'حسب إعدادات الجهاز',
+                      subtitle: 'يتغير تلقائيًا مع مظهر النظام',
+                      icon: Icons.brightness_auto_outlined,
+                    ),
+                    themeOption(
+                      mode: ThemeMode.light,
+                      title: 'الوضع الفاتح',
+                      subtitle: 'ألوان فاتحة ومريحة للقراءة نهارًا',
+                      icon: Icons.light_mode_outlined,
+                    ),
+                    themeOption(
+                      mode: ThemeMode.dark,
+                      title: 'الوضع الداكن',
+                      subtitle: 'ألوان داكنة للقراءة في الإضاءة المنخفضة',
+                      icon: Icons.dark_mode_outlined,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'إعدادات المصحف',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.menu_book_rounded, color: colors.primary),
+                    title: const Text('مصحف حفص – المدينة المنورة'),
+                    subtitle: const Text('رواية حفص عن عاصم • ٦٠٤ صفحات'),
+                  ),
+                  Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant),
+                  ListTile(
+                    leading: Icon(Icons.contrast_rounded, color: colors.primary),
+                    title: const Text('ألوان صفحات المصحف'),
+                    subtitle: Text('متزامنة مع مظهر التطبيق: $resolvedMode'),
+                    trailing: Icon(Icons.sync_rounded, color: colors.primary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'معلومات التطبيق',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.info_outline_rounded, color: colors.primary),
+                title: const Text('مصحف ممكن'),
+                subtitle: const Text('محرك العرض Quran.ws QVP'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'تُستخدم زخرفة علامة الآية من أصول Quran.ws، إصدار 0.3.0، لمصحف حفص – المدينة المنورة ١٤٤١هـ.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class ReaderSearchScreen extends StatefulWidget {
