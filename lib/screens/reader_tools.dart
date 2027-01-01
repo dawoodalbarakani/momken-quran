@@ -735,21 +735,25 @@ class ReaderPageFooter extends StatelessWidget {
       color: colors.surface,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: .7), width: .7)),
+          border: Border(
+            top: BorderSide(
+              color: colors.outlineVariant.withValues(alpha: .7),
+              width: .7,
+            ),
+          ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
-          SizedBox(
-            width: double.infinity,
-            child: Row(
-              textDirection: TextDirection.rtl,
-              mainAxisAlignment: pageNumber.isOdd
-                  ? MainAxisAlignment.start
-                  : MainAxisAlignment.end,
-              children: [
-                Wrap(
-                  key: const ValueKey('reader-footer-content'),
-                  alignment: WrapAlignment.start,
+        child: SizedBox(
+          height: 42,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: SizedBox(
+              width: double.infinity,
+              child: Align(
+                key: const ValueKey('reader-footer-content'),
+                alignment: pageNumber.isOdd
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 12,
                   runSpacing: 4,
@@ -777,7 +781,7 @@ class ReaderPageFooter extends StatelessWidget {
                       ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -785,6 +789,7 @@ class ReaderPageFooter extends StatelessWidget {
     );
   }
 }
+
 
 class _NavigationPanelAction extends StatelessWidget {
   const _NavigationPanelAction({
