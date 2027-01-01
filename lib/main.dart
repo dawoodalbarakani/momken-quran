@@ -736,14 +736,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 selectionEnabled: false,
                                 controller: _view,
                                 layout: QvpViewLayout(
-                                  // The complete reader chrome overlays the canvas.
-                                  padTop: _controlsVisible ? 100 : 0,
-                                  padBottom: _controlsVisible ? 148 : 0,
+                                  // The header and footer are permanent parts of the page.
+                                  // Toolbars are independent overlays and reserve space only
+                                  // while visible.
+                                  padTop: 42 + (_controlsVisible ? 54 : 0),
+                                  padBottom: 42 + (_controlsVisible ? 104 : 0),
                                   padSide: 0,
                                   gridLines: page.nLines,
-                                  // Keep the two opening pages exactly as printed. From page 3
-                                  // onward, let QVP open the line pitch into the available
-                                  // viewport height (after the reader chrome padding).
+                                  // Preserve the printed pitch on pages 1-2. From page 3,
+                                  // QVP distributes the available vertical space between lines.
                                   fillHeight: _pageNumber >= 3,
                                 ),
                                 paper: paper,
@@ -764,8 +765,34 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                   right: 0,
                   child: LinearProgressIndicator(minHeight: 2),
                 ),
+              // These two components belong to the mushaf page itself, not reader controls.
               Positioned(
                 top: 0,
+                left: 0,
+                right: 0,
+                child: KeyedSubtree(
+                  key: const ValueKey('reader-page-header'),
+                  child: ReaderPageHeader(
+                    surahName: _surahName,
+                    juzNumber: _juzNumber,
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: KeyedSubtree(
+                  key: const ValueKey('reader-page-footer'),
+                  child: ReaderPageFooter(
+                    pageNumber: _pageNumber,
+                    divisions: _divisions,
+                  ),
+                ),
+              ),
+              // Toolbars remain independent, transient reader controls.
+              Positioned(
+                top: 42,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -779,37 +806,25 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                       opacity: _controlsVisible ? 1 : 0,
                       duration: const Duration(milliseconds: 180),
                       child: Material(
-                      color: paper.withValues(alpha: isDark ? .97 : .96),
-                      elevation: 3,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          KeyedSubtree(
-                            key: const ValueKey('reader-page-header'),
-                            child: ReaderPageHeader(
-                              surahName: _surahName,
-                              juzNumber: _juzNumber,
-                            ),
-                          ),
-                          _ReaderToolbar(
-                            ink: ink,
-                            onSettings: _openSettings,
-                            onCalendar: _openToday,
-                            onSearch: _openSearch,
-                            onMenu: _openNavigation,
-                            onTajweed: _toggleTajweed,
-                            tajweedEnabled: _tajweedEnabled,
-                            onMemorization: _openMemorization,
-                          ),
-                        ],
+                        color: paper.withValues(alpha: isDark ? .97 : .96),
+                        elevation: 3,
+                        child: _ReaderToolbar(
+                          ink: ink,
+                          onSettings: _openSettings,
+                          onCalendar: _openToday,
+                          onSearch: _openSearch,
+                          onMenu: _openNavigation,
+                          onTajweed: _toggleTajweed,
+                          tajweedEnabled: _tajweedEnabled,
+                          onMemorization: _openMemorization,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-              ),
               Positioned(
-                bottom: 0,
+                bottom: 42,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -823,42 +838,30 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                       opacity: _controlsVisible ? 1 : 0,
                       duration: const Duration(milliseconds: 180),
                       child: Material(
-                      color: paper.withValues(alpha: isDark ? .98 : .97),
-                      elevation: 4,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _ReaderControls(
-                            ink: ink,
-                            paper: paper,
-                            pageNumber: _pageNumber,
-                            onPageChanged: (value) {
-                              _revealControls();
-                              unawaited(_loadPage(value.round()));
-                            },
-                            onPrevious: () {
-                              _revealControls();
-                              unawaited(_loadPage(_pageNumber - 1));
-                            },
-                            onNext: () {
-                              _revealControls();
-                              unawaited(_loadPage(_pageNumber + 1));
-                            },
-                            onPlay: () => unawaited(_openAudio()),
-                          ),
-                          KeyedSubtree(
-                            key: const ValueKey('reader-page-footer'),
-                            child: ReaderPageFooter(
-                              pageNumber: _pageNumber,
-                              divisions: _divisions,
-                            ),
-                          ),
-                        ],
+                        color: paper.withValues(alpha: isDark ? .98 : .97),
+                        elevation: 4,
+                        child: _ReaderControls(
+                          ink: ink,
+                          paper: paper,
+                          pageNumber: _pageNumber,
+                          onPageChanged: (value) {
+                            _revealControls();
+                            unawaited(_loadPage(value.round()));
+                          },
+                          onPrevious: () {
+                            _revealControls();
+                            unawaited(_loadPage(_pageNumber - 1));
+                          },
+                          onNext: () {
+                            _revealControls();
+                            unawaited(_loadPage(_pageNumber + 1));
+                          },
+                          onPlay: () => unawaited(_openAudio()),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               ),
             ],
           ),
