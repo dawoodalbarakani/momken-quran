@@ -95,6 +95,26 @@ void main() {
     );
   });
 
+  testWidgets('a long press does not toggle reader controls', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    final gesture = await tester.startGesture(const Offset(180, 350));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+
+    await gesture.up();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a swipe that returns to its origin does not toggle reader controls', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
