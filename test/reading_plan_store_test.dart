@@ -25,6 +25,16 @@ void main() {
     );
   });
 
+  test('malformed or unsupported saved khatma plans are ignored', () async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      'reader.khatma.plan.v1',
+      '{"durationDays":0,"startedAt":"2027-01-01T00:00:00.000","pagesRead":[]}',
+    );
+
+    expect(await ReadingPlanStore.activePlan(), isNull);
+  });
+
   test('daily reading counts unique pages and plan progress persists', () async {
     final start = DateTime(2027, 1, 1, 8);
     await ReadingPlanStore.startPlan(45, now: start);
