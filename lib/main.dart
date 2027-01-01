@@ -48,13 +48,54 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF3A4B3A),
+          brightness: Brightness.light,
+          surface: const Color(0xFFF7F5F0),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF7F5F0),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF7F5F0),
+          foregroundColor: Color(0xFF263528),
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFFFFFFFF),
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFFD3CEC4)),
+          ),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFD3CEC4)),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+        ),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
+          seedColor: const Color(0xFF8A9A86),
           brightness: Brightness.dark,
+        ),
+        scaffoldBackgroundColor: const Color(0xFF171C18),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF171C18),
+          surfaceTintColor: Colors.transparent,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF222A23),
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFF3B463C)),
+          ),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
         ),
       ),
       themeMode: _themeMode,
@@ -107,6 +148,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Timer? _longPressTimer;
   Offset? _pointerDownPosition;
   bool _longPressHandled = false;
+  bool _pointerMoved = false;
   String _surahName = 'الفاتحة';
   int _juzNumber = 1;
   List<QvpDivision> _divisions = const [];
@@ -135,6 +177,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     _longPressTimer?.cancel();
     _pointerDownPosition = event.localPosition;
     _longPressHandled = false;
+    _pointerMoved = false;
     _longPressTimer = Timer(const Duration(milliseconds: 550), () {
       if (!mounted || _pointerDownPosition == null) return;
       _longPressHandled = true;
@@ -145,6 +188,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   void _onPagePointerMove(PointerMoveEvent event) {
     final down = _pointerDownPosition;
     if (down == null || (event.localPosition - down).distance < 12) return;
+    _pointerMoved = true;
     _longPressTimer?.cancel();
   }
 
@@ -156,9 +200,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       _longPressHandled = false;
       return;
     }
-    if (down != null && (event.localPosition - down).distance < 12) {
+    if (down != null && !_pointerMoved &&
+        (event.localPosition - down).distance < 12) {
       _toggleControls();
     }
+    _pointerMoved = false;
   }
 
   void _handlePageLongPress(Offset localPosition) {
@@ -434,8 +480,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final paper = isDark ? const Color(0xFF20231F) : const Color(0xFFFFFCF1);
-    final ink = isDark ? const Color(0xFFECE7DC) : const Color(0xFF176B45);
+    final paper = isDark ? const Color(0xFF171C18) : const Color(0xFFF7F5F0);
+    final ink = isDark ? const Color(0xFFDCE5D8) : const Color(0xFF3A4B3A);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -449,6 +495,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 onPointerUp: _onPagePointerUp,
                 onPointerCancel: (_) {
                   _pointerDownPosition = null;
+                  _pointerMoved = false;
                   _longPressTimer?.cancel();
                   _longPressHandled = false;
                 },
@@ -474,8 +521,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 ),
                                 paper: paper,
                                 defaultInk: isDark
-                                    ? const Color(0xFFECE7DC)
-                                    : const Color(0xFF24201B),
+                                    ? const Color(0xFFE8EDE6)
+                                    : const Color(0xFF282D28),
                               ),
               ),
               if (_loadingPage)
@@ -608,7 +655,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       T.ayah(surah, ayah),
       const QvpHighlightStyle(
         mode: 'band',
-        band: '#176b5240',
+        band: '#8A9A8640',
         transitionMs: 160,
         layer: QvpLayer.selection,
       ),
@@ -653,7 +700,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       T.ayah(word.surah, word.ayah),
       const QvpHighlightStyle(
         mode: 'band',
-        band: '#176b5240',
+        band: '#8A9A8640',
         transitionMs: 160,
         layer: QvpLayer.selection,
       ),
