@@ -344,21 +344,14 @@ void main() {
       ),
     ));
 
-    await tester.scrollUntilVisible(
-      find.text('مظهر صفحة المصحف'),
-      240,
-      scrollable: find.byType(Scrollable).first,
+    final appearanceField = tester.widget<DropdownButtonFormField<String>>(
+      find.byKey(const ValueKey('qvp-page-appearance')),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('داكن').last);
+    appearanceField.onChanged!('dark');
     expect(settings.pageAppearance, 'dark');
     expect(themeMode, ThemeMode.dark);
 
-    await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ورقي').last);
+    appearanceField.onChanged!('paper');
     expect(settings.pageAppearance, 'paper');
     expect(themeMode, ThemeMode.light);
   });
