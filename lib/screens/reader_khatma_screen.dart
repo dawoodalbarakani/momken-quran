@@ -133,7 +133,7 @@ class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'يعتمد هذا المؤشر على الصفحات التي فُتحت داخل التطبيق، وليس تأكيدًا بأن الصفحة قُرئت بالكامل. تُحفظ الإحصاءات محليًا على هذا الجهاز.',
                     style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
