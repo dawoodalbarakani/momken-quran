@@ -609,7 +609,7 @@ class ReaderPageHeader extends StatelessWidget {
       color: colors.surface,
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFD3CEC4), width: .7)),
+          border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: .7), width: .7)),
         ),
         child: SizedBox(
           height: 42,
@@ -685,7 +685,7 @@ class ReaderPageFooter extends StatelessWidget {
       color: colors.surface,
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFD3CEC4), width: .7)),
+          border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: .7), width: .7)),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
