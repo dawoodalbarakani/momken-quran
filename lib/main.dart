@@ -120,6 +120,14 @@ class MushafReaderScreen extends StatefulWidget {
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
 }
 
+String _arabicNumber(int value) {
+  const digits = '٠١٢٣٤٥٦٧٨٩';
+  return value.toString().split('').map((digit) {
+    final index = int.tryParse(digit);
+    return index == null ? digit : digits[index];
+  }).join();
+}
+
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
   late final _repository = QvpDataRepository(
     onDownloadProgress: (received, total) {
