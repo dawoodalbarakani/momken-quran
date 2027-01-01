@@ -327,6 +327,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
             revealStepCount: _revealStepCount,
             maskedWords: page.maskWords().length,
             hiddenWords: page.maskHidden().length,
+            maskMode: _maskMode,
+            onMaskModeChanged: (value) {
+              _maskMode = value;
+              refresh();
+            },
             onMaskSelectedAyah: () {
               final surah = _selectedSurah;
               final ayah = _selectedAyah;
