@@ -101,7 +101,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _pageNumber = 1;
   int _wordHighlight = 0;
   int _tajweedHandle = 0;
-  List<int> _selectedWords = const [];
   bool _tajweedEnabled = true;
   bool _controlsVisible = false;
   Timer? _controlsTimer;
@@ -354,7 +353,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     setState(() {
       _loadingPage = true;
       _wordHighlight = 0;
-      _selectedWords = const [];
     });
 
     QvpPage? pendingPage;
@@ -465,11 +463,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 labelLanguage: QvpLanguage.arabic,
                                 onSwipe: (pages) =>
                                     unawaited(_loadPage(_pageNumber + pages)),
-                                onSelectionChanged: (words) {
-                                  if (!mounted) return;
-                                  setState(() => _selectedWords = words);
-                                },
-                                onWordTap: (word, hit) {},
                                 selectionEnabled: false,
                                 controller: _view,
                                 layout: QvpViewLayout(
@@ -483,7 +476,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 defaultInk: isDark
                                     ? const Color(0xFFECE7DC)
                                     : const Color(0xFF24201B),
-                                onDecorationTap: (decoration, hit) {},
                               ),
               ),
               if (_loadingPage)
@@ -528,8 +520,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         onMenu: _openNavigation,
                         onTajweed: _toggleTajweed,
                         tajweedEnabled: _tajweedEnabled,
-                        onCopySelection: _copySelection,
-                        hasSelection: _selectedWords.isNotEmpty,
                       ),
                     ),
                   ),
@@ -703,17 +693,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _copySelection() async {
-    _revealControls();
-    final text = _page?.selectionText(citation: true) ?? '';
-    if (text.isEmpty) {
-      _showMessage('حدد الكلمات أولاً بالضغط المطوّل');
-      return;
-    }
-    await Clipboard.setData(ClipboardData(text: text));
-    _showMessage('تم نسخ النص المحدد مع مرجع الآية');
   }
 
   void _showMessage(String message) {
