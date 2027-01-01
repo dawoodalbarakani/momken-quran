@@ -247,12 +247,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Color _readerPageInk(BuildContext context) {
     final mode = widget.qvpSettings.pageAppearance;
-    if (mode == 'dark') return const Color(0xFFDCE5D8);
-    if (mode == 'light') return const Color(0xFF282D28);
+    if (mode == 'dark') return MomkenQuranTheme.darkInk;
+    if (mode == 'light') return MomkenQuranTheme.ink;
     if (mode == 'paper') return const Color(0xFF4A3828);
     return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFDCE5D8)
-        : const Color(0xFF3A4B3A);
+        ? MomkenQuranTheme.darkInk
+        : MomkenQuranTheme.forestDeep;
   }
 
   void _applyQvpZoomMode() {
@@ -940,16 +940,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       });
     }
     final paper = switch (pageAppearance) {
-      'dark' => const Color(0xFF171C18),
-      'light' => const Color(0xFFF7F5F0),
-      'paper' => const Color(0xFFF0E4C8),
-      _ => isDark ? const Color(0xFF171C18) : const Color(0xFFF7F5F0),
+      'dark' => MomkenQuranTheme.darkGreen,
+      'light' => MomkenQuranTheme.parchment,
+      'paper' => const Color(0xFFF8F1E3),
+      _ => isDark ? MomkenQuranTheme.darkGreen : MomkenQuranTheme.parchment,
     };
     final ink = switch (pageAppearance) {
-      'dark' => const Color(0xFFDCE5D8),
-      'light' => const Color(0xFF282D28),
+      'dark' => MomkenQuranTheme.darkInk,
+      'light' => MomkenQuranTheme.ink,
       'paper' => const Color(0xFF4A3828),
-      _ => isDark ? const Color(0xFFDCE5D8) : const Color(0xFF3A4B3A),
+      _ => isDark
+          ? MomkenQuranTheme.darkInk
+          : MomkenQuranTheme.forestDeep,
     };
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -1584,8 +1586,7 @@ class _ReaderToolbar extends StatelessWidget {
     Color? color,
   }) => IconButton(
         tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         icon: Icon(icon, color: color ?? ink, size: 22),
@@ -1684,8 +1685,7 @@ class _ReaderControls extends StatelessWidget {
               children: [
                 IconButton(
                   tooltip: 'الصفحة السابقة',
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                   onPressed: pageNumber > 1 ? onPrevious : null,
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
@@ -1721,8 +1721,7 @@ class _ReaderControls extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'الصفحة التالية',
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                   onPressed: pageNumber < 604 ? onNext : null,
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),

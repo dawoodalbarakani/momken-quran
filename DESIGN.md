@@ -1,24 +1,24 @@
 ---
 name: Momken Quran
-description: A contemporary Madinah Mushaf experience with restrained olive, warm ivory and calm reading surfaces.
+description: A contemporary Madinah Mushaf experience with forest green, warm parchment and calm reading surfaces.
 colors:
-  olive: "#66734F"
-  olive-deep: "#46543A"
-  olive-soft: "#E7EBDD"
-  ivory: "#F7F5F0"
-  ivory-surface: "#FFFEFA"
-  ivory-low: "#F0EDE4"
-  ink: "#263528"
-  muted-ink: "#5F685B"
-  border: "#D3CEC4"
-  dark-green: "#171C18"
-  dark-surface: "#222A23"
-  dark-surface-low: "#1D241E"
-  dark-ink: "#E8E8DF"
-  dark-muted-ink: "#B9C1B5"
-  dark-olive: "#A9B995"
-  dark-olive-container: "#354332"
-  dark-border: "#3B463C"
+  forest: "#176B45"
+  forest-deep: "#105537"
+  forest-soft: "#E2EEE6"
+  parchment: "#FAF6EE"
+  parchment-surface: "#FFFCF6"
+  parchment-low: "#F2EDE4"
+  ink: "#24201B"
+  muted-ink: "#8B7B65"
+  border: "#D9CBB4"
+  dark-green: "#1F221E"
+  dark-surface: "#2A2E29"
+  dark-surface-low: "#20231F"
+  dark-ink: "#ECE7DC"
+  dark-muted-ink: "#B8B1A2"
+  mint: "#7FD1A6"
+  mint-container: "#174832"
+  dark-border: "#3A4039"
 typography:
   body:
     fontFamily: "Roboto"
@@ -36,7 +36,7 @@ spacing:
   standard: "16px"
 components:
   card-default:
-    backgroundColor: "{colors.ivory-surface}"
+    backgroundColor: "{colors.parchment-surface}"
     rounded: "{rounded.card}"
     padding: "16px"
 ---
@@ -47,12 +47,12 @@ components:
 
 **Creative North Star: "The Contemporary Madinah Mushaf"**
 
-The interface should feel like a quiet, contemporary companion to the Madinah Mushaf: reverent without ornament overload, familiar without looking dated, and restrained enough to keep the Quran page as the visual authority. The palette is botanical and warm. Olive carries interaction and orientation; warm ivory supports daylight use; dark ink maintains legibility. The Quran page remains owned by Quran Engine/QVP and must not be recolored by application chrome.
+The interface should feel like a quiet, contemporary companion to the Madinah Mushaf: reverent without ornament overload, familiar without looking dated, and restrained enough to keep the Quran page as the visual authority. The palette pairs the companion web reader's forest-green accent and warm parchment with quiet charcoal surfaces. Green carries interaction and orientation; parchment supports daylight use; warm ink maintains legibility. The Quran page remains owned by Quran Engine/QVP and must not be recolored by application chrome.
 
 Reading is intentionally flatter than utility surfaces. The reader should recede while navigation, settings, audio and study tools may use subtle tonal separation to communicate hierarchy without introducing dashboard-like decoration.
 
 **Key Characteristics:**
-- Calm olive, warm ivory and deep botanical ink.
+- Forest green, warm parchment and charcoal ink.
 - Flat reading surfaces with thin, quiet borders.
 - Gentle tonal layering for lists, sheets and utility panels.
 - Material 3 interaction patterns with Arabic-first RTL layout.
@@ -60,26 +60,26 @@ Reading is intentionally flatter than utility surfaces. The reader should recede
 
 ## Colors
 
-A low-chroma olive and warm neutral palette anchors the light theme; dark mode uses deep green-black surfaces and a restrained pale olive accent.
+A forest-green accent and warm paper palette anchor the light theme; dark mode uses warm charcoal surfaces with a light mint accent.
 
 ### Primary
-- **Quiet Olive**: The primary action and selected-state color. Use sparingly for icons, active labels and controls.
-- **Deep Olive**: Supporting emphasis for text and selected containers; avoid using it as a large decorative field.
-- **Soft Olive**: A quiet container tint for selected or emphasized states.
+- **Forest Green**: The primary action and selected-state color. Use sparingly for icons, active labels and controls.
+- **Deep Forest**: Supporting emphasis for text and selected containers; avoid using it as a large decorative field.
+- **Soft Forest**: A quiet container tint for selected or emphasized states.
 
 ### Neutral
-- **Warm Ivory**: The application canvas and default light scaffold surface.
-- **Ivory Surface**: The clean surface for cards and focused utility content.
-- **Low Ivory**: A gently differentiated surface for previews and grouped content.
-- **Botanical Ink**: Primary light-theme text and app-bar foreground.
+- **Warm Parchment**: The application canvas and default light scaffold surface.
+- **Parchment Surface**: The clean surface for cards and focused utility content.
+- **Low Parchment**: A gently differentiated surface for previews and grouped content.
+- **Warm Ink**: Primary light-theme text and app-bar foreground.
 - **Muted Ink**: Secondary labels and supporting information.
 - **Quiet Border**: Thin separators and card outlines.
-- **Deep Madinah Green**: Dark-theme canvas.
+- **Warm Charcoal**: Dark-theme canvas.
 - **Dark Surface**: Utility cards and grouped surfaces in dark mode.
 - **Dark Ink**: Primary dark-theme text.
-- **Pale Olive**: Dark-theme interactive accent.
+- **Light Mint**: Dark-theme interactive accent.
 
-**The Olive Restraint Rule.** Olive is an orientation and interaction color, not a page-filling decoration. Preserve generous neutral space around it.
+**The Forest Restraint Rule.** Green is an orientation and interaction color, not a page-filling decoration. Preserve generous neutral space around it.
 
 ## Typography
 
@@ -113,10 +113,10 @@ Cards use gently rounded corners (18 px) with a one-pixel outline. The settings 
 ## Components
 
 ### Buttons and Controls
-Use Material 3 buttons, icon buttons, switches and sliders. Selected and enabled states use semantic olive roles; disabled states must remain legible and visibly inactive. Interactive targets should meet the 48×48 dp minimum.
+Use Material 3 buttons, icon buttons, switches and sliders. Selected and enabled states use semantic forest-green roles; disabled states must remain legible and visibly inactive. Interactive targets should meet the 48×48 dp minimum.
 
 ### Cards / Containers
-Cards are flat at rest, with an ivory or dark surface fill, no drop shadow, and a fine outline. Content padding is component-specific; use the 16 dp standard rhythm where a card has no stronger local pattern.
+Cards are flat at rest, with a parchment or dark surface fill, no drop shadow, and a fine outline. Content padding is component-specific; use the 16 dp standard rhythm where a card has no stronger local pattern.
 
 ### Inputs / Fields
 Use Material 3 text fields and search controls with semantic surface, outline and focus roles. Keep input direction and text alignment appropriate to the active language.

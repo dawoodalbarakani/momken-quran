@@ -4,17 +4,17 @@
 
 - Product surface: Arabic-first Android Mushaf reader.
 - Primary aesthetic: **Minimalism** — calm, low-distraction reading chrome rather than a dashboard-like interface.
-- Palette: **Earth-Grounded Elegance** from the Ant Design-It palette set.
-  - Background: `#F7F5F0`
-  - Primary ink / structure: `#3A4B3A`
-  - Accent / interaction: `#8A9A86`
-  - Secondary surface / dividers: `#D3CEC4`
-- Dark mode uses a dedicated dark neutral surface and the same muted botanical accent family.
+- Palette: forest green and warm parchment, aligned with the companion Momken Quran web reader.
+  - Background: `#FAF6EE`
+  - Primary ink / structure: `#24201B`
+  - Accent / interaction: `#176B45`
+  - Secondary surface / dividers: `#D9CBB4`
+- Dark mode uses warm charcoal surfaces with a light mint accent (`#7FD1A6`).
 - Existing Quran page artwork and QVP rendering remain authoritative; UI theme changes must not recolor or alter Quran glyph data.
 
 ## Implemented in this iteration
 
-- Replaced the generic green Material seed with the selected earth-grounded palette.
+- Applied the forest-green and warm-parchment palette shared with the companion web reader.
 - Added coherent light and dark application surfaces, app-bar treatment, cards, dividers and floating snackbars.
 - Refined the persistent Mushaf header into a compact title + Juz capsule.
 - Refined the persistent footer into a restrained page indicator and individually readable division labels.

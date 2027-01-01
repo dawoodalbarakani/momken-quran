@@ -155,12 +155,26 @@ void main() {
     );
   });
 
-  testWidgets('reader app uses the approved earth-grounded light surface', (tester) async {
+  testWidgets('reader app uses the forest and parchment surfaces', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.theme?.scaffoldBackgroundColor, const Color(0xFFF7F5F0));
-    expect(app.darkTheme?.scaffoldBackgroundColor, const Color(0xFF171C18));
+    expect(app.theme?.scaffoldBackgroundColor, const Color(0xFFFAF6EE));
+    expect(app.darkTheme?.scaffoldBackgroundColor, const Color(0xFF1F221E));
+  });
+
+  testWidgets('reader toolbar actions meet the 48dp target size', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    for (final tooltip in const [
+      'الإعدادات',
+      'الصفحة السابقة',
+      'الصفحة التالية',
+    ]) {
+      final button = tester.widget<IconButton>(find.byTooltip(tooltip));
+      expect(button.constraints?.minWidth, greaterThanOrEqualTo(48));
+      expect(button.constraints?.minHeight, greaterThanOrEqualTo(48));
+    }
   });
 
   testWidgets('app remains Arabic RTL and has full-screen reader overlays', (tester) async {

@@ -5,63 +5,63 @@ import 'package:flutter/material.dart';
 /// The Mushaf page itself is rendered by Quran Engine/QVP and is deliberately
 /// not recolored by these application chrome tokens.
 abstract final class MomkenQuranTheme {
-  // Light palette: quiet olive, warm ivory and deep botanical ink.
-  static const olive = Color(0xFF66734F);
-  static const oliveDeep = Color(0xFF46543A);
-  static const oliveSoft = Color(0xFFE7EBDD);
-  static const ivory = Color(0xFFF7F5F0);
-  static const ivorySurface = Color(0xFFFFFEFA);
-  static const ivoryLow = Color(0xFFF0EDE4);
-  static const ink = Color(0xFF263528);
-  static const mutedInk = Color(0xFF5F685B);
-  static const border = Color(0xFFD3CEC4);
+  // Light palette: quiet forest, warm parchment and deep botanical ink.
+  static const forest = Color(0xFF176B45);
+  static const forestDeep = Color(0xFF105537);
+  static const forestSoft = Color(0xFFE2EEE6);
+  static const parchment = Color(0xFFFAF6EE);
+  static const parchmentSurface = Color(0xFFFFFCF6);
+  static const parchmentLow = Color(0xFFF2EDE4);
+  static const ink = Color(0xFF24201B);
+  static const mutedInk = Color(0xFF8B7B65);
+  static const border = Color(0xFFD9CBB4);
 
-  // Dark palette: deep Madinah green with restrained, low-chroma highlights.
-  static const darkGreen = Color(0xFF171C18);
-  static const darkSurface = Color(0xFF222A23);
-  static const darkSurfaceLow = Color(0xFF1D241E);
-  static const darkInk = Color(0xFFE8E8DF);
-  static const darkMutedInk = Color(0xFFB9C1B5);
-  static const darkOlive = Color(0xFFA9B995);
-  static const darkOliveContainer = Color(0xFF354332);
-  static const darkBorder = Color(0xFF3B463C);
+  // Dark palette: warm charcoal surfaces with a light mint accent.
+  static const darkGreen = Color(0xFF1F221E);
+  static const darkSurface = Color(0xFF2A2E29);
+  static const darkSurfaceLow = Color(0xFF20231F);
+  static const darkInk = Color(0xFFECE7DC);
+  static const darkMutedInk = Color(0xFFB8B1A2);
+  static const mint = Color(0xFF7FD1A6);
+  static const mintContainer = Color(0xFF174832);
+  static const darkBorder = Color(0xFF3A4039);
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: olive,
+      seedColor: forest,
       brightness: Brightness.light,
     ).copyWith(
-      primary: olive,
+      primary: forest,
       onPrimary: Colors.white,
-      primaryContainer: oliveSoft,
-      onPrimaryContainer: oliveDeep,
+      primaryContainer: forestSoft,
+      onPrimaryContainer: forestDeep,
       secondary: mutedInk,
       onSecondary: Colors.white,
-      surface: ivory,
+      surface: parchment,
       onSurface: ink,
-      surfaceContainerLowest: ivorySurface,
-      surfaceContainerLow: ivoryLow,
-      surfaceContainer: const Color(0xFFF4F1E9),
-      surfaceContainerHigh: const Color(0xFFECE9E0),
-      surfaceContainerHighest: const Color(0xFFE5E2D9),
+      surfaceContainerLowest: parchmentSurface,
+      surfaceContainerLow: parchmentLow,
+      surfaceContainer: const Color(0xFFF6F1E8),
+      surfaceContainerHigh: const Color(0xFFEEE7D9),
+      surfaceContainerHighest: const Color(0xFFE6DFD3),
       onSurfaceVariant: mutedInk,
-      outline: const Color(0xFF858477),
+      outline: const Color(0xFF8B7B65),
       outlineVariant: border,
-      shadow: const Color(0xFF20251D),
+      shadow: const Color(0xFF24201B),
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: ivory,
+      scaffoldBackgroundColor: parchment,
       appBarTheme: const AppBarTheme(
-        backgroundColor: ivory,
+        backgroundColor: parchment,
         foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
-        color: ivorySurface,
+        color: parchmentSurface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -100,24 +100,24 @@ abstract final class MomkenQuranTheme {
     final outline = oledBlack ? const Color(0xFF292929) : darkBorder;
 
     final scheme = ColorScheme.fromSeed(
-      seedColor: darkOlive,
+      seedColor: mint,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: darkOlive,
+      primary: mint,
       onPrimary: const Color(0xFF1B2819),
-      primaryContainer: darkOliveContainer,
-      onPrimaryContainer: const Color(0xFFE1EAD9),
+      primaryContainer: mintContainer,
+      onPrimaryContainer: const Color(0xFFD7F3E2),
       secondary: darkMutedInk,
-      onSecondary: const Color(0xFF202820),
+      onSecondary: const Color(0xFF20231F),
       surface: background,
       onSurface: darkInk,
       surfaceContainerLowest: background,
       surfaceContainerLow: surfaceLow,
       surfaceContainer: surface,
-      surfaceContainerHigh: oledBlack ? const Color(0xFF101010) : const Color(0xFF283129),
-      surfaceContainerHighest: oledBlack ? const Color(0xFF181818) : const Color(0xFF303A31),
+      surfaceContainerHigh: oledBlack ? const Color(0xFF101010) : const Color(0xFF2A2E29),
+      surfaceContainerHighest: oledBlack ? const Color(0xFF181818) : const Color(0xFF343A34),
       onSurfaceVariant: darkMutedInk,
-      outline: oledBlack ? const Color(0xFF686868) : const Color(0xFF7B8678),
+      outline: oledBlack ? const Color(0xFF686868) : const Color(0xFF8B9188),
       outlineVariant: outline,
       shadow: Colors.black,
     );

@@ -4,33 +4,33 @@
   "title": "Design System: Momken Quran",
   "extensions": {
     "colorMeta": {
-      "olive": {
+      "forest": {
         "role": "primary",
-        "displayName": "Quiet Olive"
+        "displayName": "Forest Green"
       },
-      "olive-deep": {
+      "forest-deep": {
         "role": "primary",
-        "displayName": "Deep Olive"
+        "displayName": "Deep Forest"
       },
-      "olive-soft": {
+      "forest-soft": {
         "role": "primary",
-        "displayName": "Soft Olive"
+        "displayName": "Soft Forest"
       },
-      "ivory": {
+      "parchment": {
         "role": "neutral",
-        "displayName": "Warm Ivory"
+        "displayName": "Warm Parchment"
       },
-      "ivory-surface": {
+      "parchment-surface": {
         "role": "neutral",
-        "displayName": "Ivory Surface"
+        "displayName": "Parchment Surface"
       },
-      "ivory-low": {
+      "parchment-low": {
         "role": "neutral",
-        "displayName": "Low Ivory"
+        "displayName": "Low Parchment"
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Botanical Ink"
+        "displayName": "Warm Ink"
       },
       "muted-ink": {
         "role": "neutral",
@@ -42,7 +42,7 @@
       },
       "dark-green": {
         "role": "neutral",
-        "displayName": "Deep Madinah Green"
+        "displayName": "Warm Charcoal"
       },
       "dark-surface": {
         "role": "neutral",
@@ -52,9 +52,9 @@
         "role": "neutral",
         "displayName": "Dark Ink"
       },
-      "dark-olive": {
+      "mint": {
         "role": "primary",
-        "displayName": "Pale Olive"
+        "displayName": "Light Mint"
       }
     },
     "shadows": [],
@@ -70,9 +70,9 @@
   "components": [],
   "narrative": {
     "northStar": "The Contemporary Madinah Mushaf",
-    "overview": "The interface feels like a quiet, contemporary companion to the Madinah Mushaf: reverent, restrained and warm. Reading surfaces stay flat; utility surfaces use subtle tonal separation. Quran Engine/QVP remains the authority for Quran page rendering.",
+    "overview": "The interface feels like a quiet, contemporary companion to the Madinah Mushaf: forest-green accents, warm parchment surfaces, and restrained charcoal dark mode. Reading surfaces stay flat; utility surfaces use subtle tonal separation. Quran Engine/QVP remains the authority for Quran page rendering.",
     "keyCharacteristics": [
-      "Calm olive, warm ivory and deep botanical ink.",
+      "Forest green, warm parchment and charcoal ink.",
       "Flat reading surfaces with thin, quiet borders.",
       "Gentle tonal layering for lists, sheets and utility panels.",
       "Material 3 interaction patterns with Arabic-first RTL layout.",
@@ -80,8 +80,8 @@
     ],
     "rules": [
       {
-        "name": "The Olive Restraint Rule",
-        "body": "Olive is an orientation and interaction color, not a page-filling decoration. Preserve generous neutral space around it.",
+        "name": "The Forest Restraint Rule",
+        "body": "Forest green is an orientation and interaction color, not a page-filling decoration. Preserve generous neutral space around it.",
         "section": "colors"
       },
       {
