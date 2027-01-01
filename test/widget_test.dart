@@ -344,11 +344,7 @@ void main() {
       ),
     ));
 
-    await tester.scrollUntilVisible(
-      find.text('مظهر صفحة المصحف'),
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('مظهر صفحة المصحف'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
     await tester.pumpAndSettle();
@@ -356,27 +352,30 @@ void main() {
     expect(settings.pageAppearance, 'dark');
     expect(themeMode, ThemeMode.dark);
 
-    await tester.scrollUntilVisible(
-      find.text('حسب إعدادات الجهاز'),
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('حسب إعدادات الجهاز').last);
-    expect(themeMode, ThemeMode.system);
-    expect(settings.pageAppearance, 'auto');
-
-    await tester.scrollUntilVisible(
-      find.text('مظهر صفحة المصحف'),
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ورقي').last);
     expect(settings.pageAppearance, 'paper');
     expect(themeMode, ThemeMode.light);
+  });
+
+  testWidgets('changing the app theme resets QVP page appearance to automatic', (tester) async {
+    var settings = const QvpReaderSettings(pageAppearance: 'dark');
+    var themeMode = ThemeMode.dark;
+    await tester.pumpWidget(MaterialApp(
+      home: ReaderSettingsScreen(
+        themeMode: themeMode,
+        onThemeModeChanged: (value) => themeMode = value,
+        oledBlack: false, onOledBlackChanged: (_) {},
+        warmth: 0, onWarmthChanged: (_) {}, dim: 0, onDimChanged: (_) {},
+        qvpSettings: settings,
+        onQvpSettingsChanged: (value) => settings = value,
+      ),
+    ));
+
+    await tester.tap(find.text('حسب إعدادات الجهاز').last);
+    expect(themeMode, ThemeMode.system);
+    expect(settings.pageAppearance, 'auto');
   });
 
   testWidgets('QVP settings exposes the Tajweed legend action', (tester) async {
