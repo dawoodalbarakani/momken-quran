@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -66,7 +67,7 @@ class _ReaderAudioSheetState extends State<ReaderAudioSheet> {
       }
       _audioUrl = url;
       await _player.setUrl(url);
-      await _player.play();
+      unawaited(_player.play());
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
