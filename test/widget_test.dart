@@ -242,6 +242,89 @@ void main() {
     expect(find.text('ورد اليوم'), findsOneWidget);
     expect(find.text('آخر صفحة مفتوحة: 25 من 604'), findsOneWidget);
   });
+
+  testWidgets('note editor returns trimmed text and can be dismissed safely', (tester) async {
+    String? saved;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () async {
+              saved = await showDialog<String>(
+                context: context,
+                builder: (_) => const ReaderNoteDialog(
+                  title: 'إضافة ملاحظة',
+                  saveLabel: 'حفظ',
+                ),
+              );
+            },
+            child: const Text('فتح المحرر'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('فتح المحرر'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  ملاحظة اختبار  ');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(saved, 'ملاحظة اختبار');
+
+    await tester.tap(find.text('فتح المحرر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('memorisation controls expose page and selected-ayah masking plus reveal actions', (tester) async {
+    var maskPage = 0;
+    var maskAyah = 0;
+    var revealNext = 0;
+    var hideBack = 0;
+    var clearMask = 0;
+    var toggleReveal = 0;
+    double? revealPosition;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderMemorizationSheet(
+          hasSelectedAyah: true,
+          revealEnabled: true,
+          revealPosition: 0,
+          revealStepCount: 5,
+          maskedWords: 12,
+          hiddenWords: 8,
+          onMaskSelectedAyah: () => maskAyah++,
+          onMaskPage: () => maskPage++,
+          onRevealNext: () => revealNext++,
+          onHideBack: () => hideBack++,
+          onClearMask: () => clearMask++,
+          onToggleReveal: () => toggleReveal++,
+          onRevealPositionChanged: (value) => revealPosition = value,
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('إخفاء الآية المحددة'));
+    await tester.tap(find.text('إخفاء الصفحة'));
+    await tester.tap(find.text('كشف الكلمة التالية'));
+    await tester.tap(find.text('إخفاء الكلمة السابقة'));
+    await tester.tap(find.text('إلغاء الإخفاء'));
+    await tester.tap(find.text('التدريب على الصفحة'));
+    await tester.pumpAndSettle();
+
+    expect(maskAyah, 1);
+    expect(maskPage, 1);
+    expect(revealNext, 1);
+    expect(hideBack, 1);
+    expect(clearMask, 1);
+    expect(toggleReveal, 1);
+    expect(find.text('8 من 12 كلمة مخفية'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
 
 void _noop() {}
