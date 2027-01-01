@@ -188,7 +188,7 @@ class ReaderNavigationPanel extends StatelessWidget {
     child: SafeArea(child: Material(
       color: Theme.of(context).colorScheme.surface,
       child: SizedBox(
-        width: MediaQuery.sizeOf(context).width.clamp(0, 440) * .92,
+        width: (MediaQuery.sizeOf(context).width.clamp(0, 440) * .92).toDouble(),
         child: DefaultTabController(
           length: 2,
           child: Column(children: [
