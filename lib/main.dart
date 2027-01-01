@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
 import 'package:momken_quran/data/reader_preferences.dart';
+import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
@@ -312,18 +313,89 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     _revealControls();
     switch (index) {
       case 0:
-        _showMessage('الملاحظات: سيتم ربطها بقاعدة الملاحظات المحلية.');
+        unawaited(_openLibrary(ReaderLibraryKind.note));
         break;
       case 1:
-        _showMessage('المفضلة: أضف آية إلى المفضلة من قائمة الآية.');
+        unawaited(_openLibrary(ReaderLibraryKind.favorite));
         break;
       case 2:
-        _showMessage('الفواصل المرجعية: إدارة العلامات المرجعية قيد الإعداد.');
+        unawaited(_openLibrary(ReaderLibraryKind.bookmark));
         break;
       case 3:
-        _showMessage('الختمة: تتبع تقدم الختمة قيد الإعداد.');
+        _showMessage('إدارة الختمة ستكون ضمن المرحلة التالية من مكتبة القراءة.');
         break;
     }
+  }
+
+  Future<void> _openLibrary(ReaderLibraryKind kind) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ReaderLibraryScreen(
+          kind: kind,
+          onSelectPage: (page) => unawaited(_loadPage(page)),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveLibraryEntry({
+    required ReaderLibraryKind kind,
+    required int surah,
+    required int ayah,
+    required String text,
+  }) async {
+    var note = '';
+    if (kind == ReaderLibraryKind.note) {
+      final controller = TextEditingController();
+      final result = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('إضافة ملاحظة للآية'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                hintText: 'اكتب ملاحظتك الخاصة...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+                child: const Text('حفظ'),
+              ),
+            ],
+          ),
+        ),
+      );
+      controller.dispose();
+      if (result == null || result.isEmpty || !mounted) return;
+      note = result;
+    }
+
+    await ReaderLibraryStore.save(ReaderLibraryEntry(
+      id: ReaderLibraryStore.entryId(kind, surah, ayah),
+      kind: kind,
+      surah: surah,
+      ayah: ayah,
+      page: _pageNumber,
+      text: text,
+      note: note,
+      createdAt: DateTime.now(),
+    ));
+    if (!mounted) return;
+    _showMessage(switch (kind) {
+      ReaderLibraryKind.favorite => 'أُضيفت الآية إلى المفضلة',
+      ReaderLibraryKind.bookmark => 'تم حفظ الفاصل المرجعي',
+      ReaderLibraryKind.note => 'تم حفظ الملاحظة على هذا الجهاز',
+    });
   }
 
   @override
@@ -436,6 +508,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         _divisions = metadata.divisions;
         _loadingPage = false;
       });
+      unawaited(ReaderLibraryStore.saveLastPage(target));
 
       if (previous != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
