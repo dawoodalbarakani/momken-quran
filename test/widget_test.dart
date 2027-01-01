@@ -57,14 +57,14 @@ void main() {
         of: find.byKey(const ValueKey('reader-top-controls')),
         matching: find.byKey(const ValueKey('reader-page-header')),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('reader-bottom-controls')),
         matching: find.byKey(const ValueKey('reader-page-footer')),
       ),
-      findsOneWidget,
+      findsNothing,
     );
 
     await tester.tapAt(const Offset(180, 350));
