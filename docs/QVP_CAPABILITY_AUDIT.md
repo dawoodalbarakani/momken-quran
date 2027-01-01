@@ -25,7 +25,7 @@
 | Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
 | Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Not integrated. Useful for compact ayah previews, not a replacement page renderer. |
 | Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress` | Not integrated. Requires a separately licensed and compatible `.qvo` set. |
-| Export | `cropSvg` and page geometry APIs | Not integrated; verify output fidelity and font/asset licensing before enabling sharing/export. |
+| Export | Flutter 1.0.1 page geometry and text APIs | No Flutter `cropSvg` method was found in the pinned package's public `QvpPage` API; do not assume the web export API is available in Flutter. |
 
 ## 2. Confirmed API capabilities
 
@@ -35,7 +35,8 @@
 - Search surah names through the atlas. This is not a full Quran-text search index.
 
 ### Word and letter interaction
-- Hit-test a point in viewport coordinates with `hitTestView`.
+- Hit-test a point in viewport coordinates with `hitTestView`; `QvpPageView` also exposes `onWordTap`, `onDecorationTap` and `onEmptyTap` callbacks.
+- The current app intentionally uses its own pointer listener for the required short-tap / long-press contract instead of enabling QVP's built-in drag selection.
 - Hit-test a letter/mark with `hitTestLetterView`; inspect `word`, `letter`, `at`, `mark`, `markName`, `isExact` and distance.
 - Read a word's letters and their vector members, and map text offsets to letter indices.
 - Apply letter-level styles with `QvpLetterQuery` and `styleLetters`.
@@ -70,7 +71,7 @@
 4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
 5. **Add passage previews for ayah cards.** Evaluate `QvpPassage` as a separate compact component; do not replace the full-page QVP reader.
 6. **Evaluate ornaments and export independently.** Require verified redistributable assets and visual conformance tests before shipping.
-7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing.
+7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. Flutter 1.0.1 does not expose the web API's `cropSvg`; investigate a supported Flutter export path separately.
 
 ## 4. Guardrails
 
