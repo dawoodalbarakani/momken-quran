@@ -28,6 +28,8 @@ class MomkenQuranApp extends StatefulWidget {
 class _MomkenQuranAppState extends State<MomkenQuranApp> {
   ThemeMode _themeMode = ThemeMode.system;
   bool _oledBlack = false;
+  double _warmth = 0;
+  double _dim = 0;
 
   @override
   void initState() {
@@ -38,7 +40,12 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
     ReaderPreferences.loadOledBlack().then((enabled) {
       if (mounted) setState(() => _oledBlack = enabled);
     });
+    ReaderPreferences.loadWarmth().then((value) { if (mounted) setState(() => _warmth = value); });
+    ReaderPreferences.loadDim().then((value) { if (mounted) setState(() => _dim = value); });
   }
+
+  void _setWarmth(double value) { setState(() => _warmth = value.clamp(0.0, 1.0)); unawaited(ReaderPreferences.saveWarmth(_warmth)); }
+  void _setDim(double value) { setState(() => _dim = value.clamp(0.0, .35)); unawaited(ReaderPreferences.saveDim(_dim)); }
 
   void _setOledBlack(bool enabled) {
     setState(() => _oledBlack = enabled);
@@ -116,6 +123,10 @@ class _MomkenQuranAppState extends State<MomkenQuranApp> {
         onThemeModeChanged: _setThemeMode,
         oledBlack: _oledBlack,
         onOledBlackChanged: _setOledBlack,
+        warmth: _warmth,
+        onWarmthChanged: _setWarmth,
+        dim: _dim,
+        onDimChanged: _setDim,
       ),
     );
   }
@@ -128,12 +139,20 @@ class MushafReaderScreen extends StatefulWidget {
     required this.onThemeModeChanged,
     required this.oledBlack,
     required this.onOledBlackChanged,
+    required this.warmth,
+    required this.onWarmthChanged,
+    required this.dim,
+    required this.onDimChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final bool oledBlack;
   final ValueChanged<bool> onOledBlackChanged;
+  final double warmth;
+  final ValueChanged<double> onWarmthChanged;
+  final double dim;
+  final ValueChanged<double> onDimChanged;
 
   @override
   State<MushafReaderScreen> createState() => _MushafReaderScreenState();
@@ -316,6 +335,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           onThemeModeChanged: widget.onThemeModeChanged,
           oledBlack: widget.oledBlack,
           onOledBlackChanged: widget.onOledBlackChanged,
+          warmth: widget.warmth,
+          onWarmthChanged: widget.onWarmthChanged,
+          dim: widget.dim,
+          onDimChanged: widget.onDimChanged,
         ),
       ),
     );
@@ -774,6 +797,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                     : const Color(0xFF282D28),
                               ),
               ),
+              if (widget.warmth > 0 || widget.dim > 0)
+                Positioned.fill(child: IgnorePointer(child: Column(children: [
+                  if (widget.warmth > 0) Expanded(child: ColoredBox(color: Color.lerp(Colors.transparent, const Color(0xFFFFB45C), widget.warmth * .22)!)),
+                  if (widget.dim > 0) Expanded(child: ColoredBox(color: Colors.black.withValues(alpha: widget.dim))),
+                ]))),
               if (_loadingPage)
                 const Positioned(
                   top: 0,

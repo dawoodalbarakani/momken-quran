@@ -237,6 +237,12 @@ void main() {
       home: ReaderSettingsScreen(
         themeMode: selected,
         onThemeModeChanged: (mode) => selected = mode,
+        oledBlack: false,
+        onOledBlackChanged: (_) {},
+        warmth: 0,
+        onWarmthChanged: (_) {},
+        dim: 0,
+        onDimChanged: (_) {},
       ),
     ));
 
@@ -252,6 +258,12 @@ void main() {
       home: ReaderSettingsScreen(
         themeMode: ThemeMode.dark,
         onThemeModeChanged: _noopTheme,
+        oledBlack: false,
+        onOledBlackChanged: (_) {},
+        warmth: 0,
+        onWarmthChanged: (_) {},
+        dim: 0,
+        onDimChanged: (_) {},
       ),
     ));
     await tester.pumpAndSettle();

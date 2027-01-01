@@ -19,6 +19,17 @@ void main() {
     expect(await ReaderPreferences.loadOledBlack(), isFalse);
   });
 
+  test('reading warmth and dim levels persist within their valid ranges', () async {
+    await ReaderPreferences.saveWarmth(.65);
+    await ReaderPreferences.saveDim(.2);
+    expect(await ReaderPreferences.loadWarmth(), closeTo(.65, .001));
+    expect(await ReaderPreferences.loadDim(), closeTo(.2, .001));
+    await ReaderPreferences.saveWarmth(3);
+    await ReaderPreferences.saveDim(-1);
+    expect(await ReaderPreferences.loadWarmth(), 1);
+    expect(await ReaderPreferences.loadDim(), 0);
+  });
+
   test('theme mode preference persists across launches', () async {
     expect(await ReaderPreferences.loadThemeMode(), ThemeMode.system);
     await ReaderPreferences.saveThemeMode(ThemeMode.dark);

@@ -26,12 +26,20 @@ class ReaderSettingsScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.oledBlack,
     required this.onOledBlackChanged,
+    required this.warmth,
+    required this.onWarmthChanged,
+    required this.dim,
+    required this.onDimChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final bool oledBlack;
   final ValueChanged<bool> onOledBlackChanged;
+  final double warmth;
+  final ValueChanged<double> onWarmthChanged;
+  final double dim;
+  final ValueChanged<double> onDimChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -204,6 +212,19 @@ class ReaderSettingsScreen extends StatelessWidget {
                 value: oledBlack,
                 onChanged: onOledBlackChanged,
               )),
+            const SizedBox(height: 18),
+            Text('راحة العين والشاشة', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Card(child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [Icon(Icons.thermostat_rounded, color: colors.primary), const SizedBox(width: 10), const Expanded(child: Text('دفء لون القراءة', style: TextStyle(fontWeight: FontWeight.w700))), Text('${(warmth * 100).round()}٪')]),
+                Slider(value: warmth, min: 0, max: 1, divisions: 20, label: '${(warmth * 100).round()}٪', onChanged: onWarmthChanged),
+                Row(children: [Icon(Icons.brightness_4_outlined, color: colors.primary), const SizedBox(width: 10), const Expanded(child: Text('تعتيم مساحة القراءة', style: TextStyle(fontWeight: FontWeight.w700))), Text('${(dim * 100).round()}٪')]),
+                Slider(value: dim, min: 0, max: .35, divisions: 14, label: '${(dim / .35 * 100).round()}٪', onChanged: onDimChanged),
+                Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: () { onWarmthChanged(0); onDimChanged(0); }, icon: const Icon(Icons.restart_alt), label: const Text('إعادة الضبط'))),
+              ]),
+            )),
             const SizedBox(height: 18),
             Text(
               'إعدادات المصحف',
