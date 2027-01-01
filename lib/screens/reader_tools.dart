@@ -154,7 +154,7 @@ class ReaderSettingsScreen extends StatelessWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        Icon(Icons.auto_awesome_rounded, size: 40, color: colors.primary),
+                        Icon(Icons.auto_awesome_rounded, key: const ValueKey('quran-theme-ornament'), size: 40, color: colors.primary),
                         Text(
                           '١',
                           style: Theme.of(context).textTheme.labelLarge?.copyWith(

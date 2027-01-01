@@ -344,7 +344,11 @@ void main() {
       ),
     ));
 
-    await tester.ensureVisible(find.byKey(const ValueKey('qvp-page-appearance')));
+    await tester.scrollUntilVisible(
+      find.text('مظهر صفحة المصحف'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-page-appearance')));
     await tester.pumpAndSettle();
@@ -444,7 +448,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('quran-theme-ornament')), findsOneWidget);
     expect(find.text('مظهر المحرك: تلقائي حسب سمة التطبيق'), findsOneWidget);
-    final appearanceSyncLabel = find.text('متزامنة مع مظهر التطبيق: الوضع الداكن');
+    final appearanceSyncLabel = find.text('تلقائيًا مع مظهر التطبيق: الوضع الداكن');
     await tester.scrollUntilVisible(
       appearanceSyncLabel,
       240,
