@@ -244,7 +244,7 @@ void main() {
     expect(selectedPage, 604);
   });
 
-  testWidgets('page header shows the current surah and juz', (tester) async {
+  testWidgets('page header places juz on the right and surah on the left', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         body: ReaderPageHeader(surahName: 'الفاتحة', juzNumber: 1),
@@ -252,23 +252,34 @@ void main() {
     ));
     expect(find.text('سورة الفاتحة'), findsOneWidget);
     expect(find.text('الجزء ١'), findsOneWidget);
+    final juz = tester.getRect(find.byKey(const ValueKey('reader-header-juz')));
+    final surah = tester.getRect(find.byKey(const ValueKey('reader-header-surah')));
+    expect(juz.center.dx, greaterThan(surah.center.dx));
   });
 
-  testWidgets('page footer shows page number and divisions starting on page', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: ReaderPageFooter(
-          pageNumber: 1,
-          divisions: const [
-            QvpDivision(division: 'juz', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
-            QvpDivision(division: 'rubuAlHizb', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
-          ],
+  testWidgets('odd page footer aligns right and even page footer aligns left', (tester) async {
+    for (final pageNumber in [1, 2]) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: ReaderPageFooter(
+            pageNumber: pageNumber,
+            divisions: const [
+              QvpDivision(division: 'juz', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
+              QvpDivision(division: 'rubuAlHizb', line: 1, number: 1, surah: 1, ayah: 1, ayahIndex: 0),
+            ],
+          ),
         ),
-      ),
-    ));
-    expect(find.text('الصفحة ١'), findsOneWidget);
-    expect(find.text('الجزء ١'), findsOneWidget);
-    expect(find.text('ربع الحزب ١'), findsOneWidget);
+      ));
+      expect(find.text('الصفحة ${_arabicNumberForTest(pageNumber)}'), findsOneWidget);
+      expect(find.text('الجزء ١'), findsOneWidget);
+      expect(find.text('ربع الحزب ١'), findsOneWidget);
+      final footer = tester.getRect(find.byKey(const ValueKey('reader-footer-content')));
+      if (pageNumber.isOdd) {
+        expect(footer.center.dx, greaterThan(200));
+      } else {
+        expect(footer.center.dx, lessThan(200));
+      }
+    }
   });
 
   testWidgets('settings allows the reader theme to be changed', (tester) async {
@@ -439,6 +450,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+}
+
+String _arabicNumberForTest(int value) {
+  const digits = '٠١٢٣٤٥٦٧٨٩';
+  return value.toString().split('').map((d) => digits[int.parse(d)]).join();
 }
 
 void _noop() {}
