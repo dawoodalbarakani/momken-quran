@@ -1,9 +1,9 @@
 # QVP Capability Audit
 
-**Audited package:** `qvp_flutter 1.0.1` (the version pinned in `pubspec.yaml`).  
-**Audited engine source:** `quran-ws/quran-engine`, release `v1.0.1`.  
+**Audited package:** `qvp_flutter 1.0.2` (the version pinned in `pubspec.yaml`).  
+**Audited engine source:** `quran-ws/quran-engine`, release `v1.0.2`.  
 **Quran data pinned by the app:** `v1.1.0`, mushaf `hafs-kfgqpc-1441`, 604 pages, page format 2.  
-**Scope:** Android reader integration. This document distinguishes engine capabilities from features the app already integrates; it does not claim that every optional data file is bundled.
+**Scope:** Flutter reader integration. This document distinguishes engine capabilities from features the app already integrates; it does not claim that every optional data file is bundled.
 
 ## 1. Current integration
 
@@ -19,8 +19,8 @@
 | Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring can be toggled. Per-letter rule explanation is not yet integrated. |
 | Memorisation masks | `mask`, `maskFrom`, `maskOptions`, `unmaskNext`, `maskBack`, `removeMask` | Page/selected-ayah mask controls are integrated. |
 | Progressive reveal | `revealStart`, `revealGoto`, `revealStepOf`, `revealStop` | Integrated in the memorisation sheet. |
-| Page layout | `QvpViewLayout`, `QvpLayoutSpec` | Padding, line grid and `fillHeight` are configured by the reader. |
-| Zoom and pan | `QvpViewController`, `QvpZoomMode`, `maxZoom`, `panZoomEnabled` | Controller exists; explicit reader zoom-mode controls need a separate UX decision. |
+| Page layout | `QvpViewLayout`, `QvpLayoutSpec` | Persistent settings drive line spacing, side padding, aspect slack, page fill and surah-header frames; header/footer reservations and page grid remain app-controlled. |
+| Zoom and pan | `QvpViewController`, `QvpZoomMode`, `maxZoom`, `panZoomEnabled` | Integrated with persisted stepped/continuous/magnify mode, pan/zoom toggle and max zoom setting. |
 | Page text and search | `text`, `wordTextStandard`, `search` | App search currently uses the Quran text repository; QVP page-local search is not integrated. |
 | Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
 | Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Not integrated. Useful for compact ayah previews, not a replacement page renderer. |
@@ -56,6 +56,8 @@
 ### Layout and zoom
 - Layout accepts viewport dimensions, top/bottom/left/right padding, line spacing, fill-height, grid lines, crop margins, aspect slack, reflow, banner zoom and surah-header frames.
 - The Flutter view wrapper exposes page paper/ink colours, page shadow, hit distance, selection enablement, pan/zoom enablement, selection band and maximum zoom.
+- Momken persists the Flutter-exposed reader controls locally. It deliberately keeps selection disabled to preserve short-tap controls and long-press word details.
+- `cropLeft`, `cropRight`, `bannerZoom` and `reflow` exist on the lower-level `QvpLayoutSpec`, but are not exposed by `QvpViewLayout` in Flutter 1.0.2; the app does not show inert controls for them.
 - Zoom modes are stepped, continuous and magnify. Do not enable a new mode without validating page legibility and the existing page 1–2 layout requirements.
 
 ### Passages and ornaments

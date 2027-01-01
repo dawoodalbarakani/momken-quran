@@ -6,7 +6,7 @@
 - [x] Manifest integrity contract and Quran text provenance policy.
 
 ## Phase 1 — Quran.ws QVP 1.0 integration
-- [x] Upgrade to the official qvp_flutter 1.0.1 package.
+- [x] Upgrade to the official qvp_flutter 1.0.2 package.
 - [x] Pin QVP data release v1.1.0 for hafs-kfgqpc-1441.
 - [x] Migrate to QVP format 2 and remove legacy words sidecars.
 - [x] Verify page/atlas/letter bytes by manifest SHA-256 and byte length.

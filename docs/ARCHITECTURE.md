@@ -23,7 +23,7 @@ Momken Quran is a reader for the Hafs KFGQPC Madinah Mushaf, edition 1441 AH. Qu
 - SQLite owns bookmarks, reading position/history and preferences.
 
 ## QVP compatibility contract
-- Pin `qvp_flutter 1.0.1`.
+- Pin `qvp_flutter 1.0.2`.
 - Pin page data to `v1.1.0/hafs-kfgqpc-1441`.
 - Require QVP page format 2 and 604 pages.
 - Read `manifest.json` and verify the declared byte length and SHA-256 for every downloaded atlas, page and letter layer.

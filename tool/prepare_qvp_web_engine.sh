@@ -13,7 +13,12 @@ if [[ -z "$package_pubspec" ]]; then
 fi
 
 package_dir="$(dirname "$package_pubspec")"
-grep -Eq '^version: 1\.0\.1$' "$package_pubspec"
+grep -Eq '^version: 1\.0\.2
+test -s "$package_dir/assets/js/qvp.js"
+test -s "$package_dir/assets/wasm/qvp_ffi.wasm"
+
+echo "Verified qvp_flutter $QVP_VERSION bundled JavaScript and WebAssembly assets."
+ "$package_pubspec"
 test -s "$package_dir/assets/js/qvp.js"
 test -s "$package_dir/assets/wasm/qvp_ffi.wasm"
 

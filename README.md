@@ -5,14 +5,14 @@
 ## Approved product decisions
 - Android, iOS, Web, Windows, macOS and Linux.
 - Hafs 'an Asim; KFGQPC Madinah Mushaf, 1441 AH.
-- Official `qvp_flutter 1.0.1`, pinned exactly.
+- Official `qvp_flutter 1.0.2`, pinned exactly.
 - Immutable page-data release `v1.1.0`, edition `hafs-kfgqpc-1441`, QVP format 2.
 - Tajweed scheme release `v0.6.0`, Dar al-Maʿrifa edition.
 - Native mobile/desktop full-pack download and local offline page storage; Web uses its separate CDN strategy.
 - Bundled Hafs text/search via `quran_text 0.1.0`.
 
 ## Current implementation
-- Quran.ws QVP 1.0.1 native FFI / WebAssembly engine.
+- Quran.ws QVP 1.0.2 native FFI / WebAssembly engine.
 - Vector Mushaf page rendering and RTL navigation across 604 pages.
 - Native mobile/desktop: download the full GitHub release archive on first use, verify its pinned SHA-256 and every `VERSION.json` file digest, then activate the local pack atomically. No runtime `cdn.quran.ws` requests on these platforms.
 - Web: verify and load the atlas/page assets from the immutable Quran.ws CDN manifest.
@@ -34,7 +34,7 @@
 
 ## Engine and data compatibility
 The engine and page data are independently versioned. This app pins:
-- Engine package: `qvp_flutter 1.0.1`.
+- Engine package: `qvp_flutter 1.0.2`.
 - Page data: `qvp/v1.1.0/hafs-kfgqpc-1441`.
 - Tajweed scheme: `tajweed/v0.6.0/hafs-kfgqpc-1441/dar-al-maarifa.qtd`.
 
@@ -67,7 +67,7 @@ flutter build web --wasm
 ```
 
 ## Status
-The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage, local text search, reading-library persistence, last-page restoration, khatma plans and daily reading history are implemented on this branch; web remains CDN-backed. Basic surah audio playback is implemented; reciter selection, repeat controls, background playback and verified ayah/word synchronization remain separate work. Tafsir remains separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
+The QVP 1.0.2 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage, local text search, reading-library persistence, last-page restoration, khatma plans and daily reading history are implemented on this branch; web remains CDN-backed. Basic surah audio playback is implemented; reciter selection, repeat controls, background playback and verified ayah/word synchronization remain separate work. Tafsir remains separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
 
 ## Licensing
 Engine code, page data, KFGQPC artwork, tajweed schemes, fonts and the application each retain their own notices and terms. Review upstream notices before redistribution.
