@@ -792,8 +792,6 @@ class _ReaderToolbar extends StatelessWidget {
     required this.onMenu,
     required this.onTajweed,
     required this.tajweedEnabled,
-    required this.onCopySelection,
-    required this.hasSelection,
   });
 
   final Color ink;
@@ -803,8 +801,6 @@ class _ReaderToolbar extends StatelessWidget {
   final VoidCallback onMenu;
   final VoidCallback onTajweed;
   final bool tajweedEnabled;
-  final VoidCallback onCopySelection;
-  final bool hasSelection;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -821,7 +817,6 @@ class _ReaderToolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
                 IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
-                IconButton(onPressed: hasSelection ? onCopySelection : null, icon: Icon(Icons.content_copy, color: ink, size: 24), tooltip: 'نسخ التحديد'),
               ]),
               IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
             ],
