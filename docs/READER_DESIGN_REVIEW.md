@@ -27,7 +27,7 @@
 - None established from source inspection alone.
 
 ### Major — remaining work
-- Khatma plans (30/45/60 days) and local daily unique-page statistics are implemented; editing existing notes and richer navigation shortcuts remain outstanding.
+- Khatma plans (30/45/60 days), local daily unique-page statistics and note editing are implemented; richer navigation shortcuts remain outstanding.
 - Audio and tafsir are not implemented services. The current UI must continue to label these as unavailable / planned, not imply playback or tafsir data exists.
 - Physical Android visual verification remains necessary for page typography, safe-area behavior, long-press hit testing, and page/footer collision at small screen sizes.
 
