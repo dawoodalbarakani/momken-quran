@@ -661,30 +661,62 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
     final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
     if (!context.mounted) return;
+    final surahName = _atlas?.surah(surah)?.arabic ?? 'السورة $surah';
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('الآية $surah:$ayah',
-                  style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 12),
-              SelectableText(ayahText,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('التفسير'),
-              ),
-            ],
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              24 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تفاصيل الآية',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$surahName • الآية ${_arabicNumber(ayah)}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+                    child: SelectableText(
+                      ayahText,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            height: 2.1,
+                          ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => _showMessage(
+                    'سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير',
+                  ),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('التفسير غير متاح بعد'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -706,35 +738,88 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
     final wordText = page.wordTextStandard(word.index);
     final ayahText = page.text('${word.surah}:${word.ayah}');
+    if (!context.mounted) return;
+    final surahName = _atlas?.surah(word.surah)?.arabic ?? 'السورة ${word.surah}';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('سورة ${word.surah} • الآية ${word.ayah} • الكلمة ${word.word}',
-                  style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 12),
-              SelectableText(wordText,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              24 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تفاصيل الكلمة',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$surahName • الآية ${_arabicNumber(word.ayah)} • الكلمة ${_arabicNumber(word.word)}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'الكلمة المحددة',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        SelectableText(
+                          wordText,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'الآية كاملة',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  ayahText,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 12),
-              SelectableText(ayahText,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2)),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => _showMessage('سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير'),
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('التفسير'),
-              ),
-            ],
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2.1),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => _showMessage(
+                    'سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير',
+                  ),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('التفسير غير متاح بعد'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
