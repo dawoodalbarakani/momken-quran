@@ -76,4 +76,24 @@ void main() {
     await ReaderLibraryStore.saveLastPage(900);
     expect(await ReaderLibraryStore.lastPage(), 604);
   });
+
+  test('malformed entries and unknown library kinds are skipped individually', () async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      'reader.library.entries.v1',
+      '''
+      [
+        {"id":"favorite:1:1","kind":"favorite","surah":1,"ayah":1,"page":1,"text":"صحيح","note":"","createdAt":"2027-01-01T00:00:00.000Z"},
+        {"id":"future:1:2","kind":"futureKind","surah":1,"ayah":2,"page":1,"text":"نوع غير معروف","createdAt":"2027-01-01T00:00:00.000Z"},
+        {"id":"broken:1:3","kind":"note","surah":1,"ayah":3,"page":1,"text":"تاريخ فاسد","createdAt":"not-a-date"}
+      ]
+      ''',
+    );
+
+    final entries = await ReaderLibraryStore.entries();
+    expect(entries, hasLength(1));
+    expect(entries.single.id, 'favorite:1:1');
+    expect(entries.single.text, 'صحيح');
+  });
+
 }
