@@ -22,7 +22,7 @@
 - Arabic RTL, responsive page stage, persistent system/light/dark theme modes, loading and retry states.
 - Tap-to-reveal reader chrome with automatic four-second inactivity hiding; Quran page remains full-screen when controls are hidden.
 - Dedicated settings and local-search screens, a right-side 114-surah navigation panel, today-reading sheet, and Mushaf-style five-item bottom navigation.
-- Local reading library for verse favorites, bookmarks and personal notes, persisted on-device; library lists support navigation back to the saved page and deletion.
+- Local reading library for verse favorites, bookmarks and personal notes, persisted on-device; library lists support navigation back to the saved page, note editing and deletion.
 - Last reading page is restored on the next launch; reading position is stored locally and constrained to the 604-page Mushaf.
 - Local khatma plans support 30, 45 and 60 days; unique pages opened during the plan contribute to completion progress.
 - Daily reading history records unique pages per calendar day and displays the latest seven days on the khatma screen.
