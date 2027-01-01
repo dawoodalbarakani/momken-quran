@@ -894,21 +894,28 @@ class _ReaderControls extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Material(
-              color: const Color(0xFFF2E9DC),
-              borderRadius: BorderRadius.circular(22),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(18),
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
                 onTap: onPlay,
                 child: SizedBox(
-                  height: 58,
+                  height: 56,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.play_arrow_rounded, color: ink, size: 38),
-                      const SizedBox(width: 22),
-                      Icon(Icons.keyboard_arrow_down, color: ink, size: 22),
-                      const SizedBox(width: 6),
-                      Text('علي جابر', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w600)),
+                      Icon(Icons.headphones_outlined, color: ink, size: 25),
+                      const SizedBox(width: 12),
+                      Text(
+                        'التلاوة الصوتية غير متاحة بعد',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(Icons.info_outline, color: ink.withValues(alpha: .7), size: 18),
                     ],
                   ),
                 ),
@@ -922,7 +929,7 @@ class _ReaderControls extends StatelessWidget {
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       activeTrackColor: ink,
-                      inactiveTrackColor: const Color(0xFFE4D9C9),
+                      inactiveTrackColor: Theme.of(context).colorScheme.outlineVariant,
                       thumbColor: ink,
                       overlayColor: ink.withValues(alpha: 0.12),
                       trackHeight: 8,
