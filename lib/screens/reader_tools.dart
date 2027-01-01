@@ -188,7 +188,7 @@ class ReaderNavigationPanel extends StatelessWidget {
     child: SafeArea(child: Material(
       color: Theme.of(context).colorScheme.surface,
       child: SizedBox(
-        width: MediaQuery.sizeOf(context).width * .88,
+        width: MediaQuery.sizeOf(context).width.clamp(0, 440) * .92,
         child: DefaultTabController(
           length: 2,
           child: Column(children: [
@@ -293,33 +293,54 @@ class ReaderPageHeader extends StatelessWidget {
   final int juzNumber;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Theme.of(context).colorScheme.surface,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFD3CEC4), width: .7)),
+        ),
         child: SizedBox(
           height: 42,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
+                Icon(Icons.menu_book_rounded, size: 17, color: colors.primary),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     'سورة $surahName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .1,
+                    ),
                   ),
                 ),
-                Text(
-                  'الجزء ${_arabicNumber(juzNumber)}',
-                  style: Theme.of(context).textTheme.labelLarge,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'الجزء ${_arabicNumber(juzNumber)}',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class ReaderPageFooter extends StatelessWidget {
@@ -345,31 +366,46 @@ class ReaderPageFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final labels = divisions
         .map(_divisionLabel)
         .where((label) => label.isNotEmpty)
         .toList(growable: false);
     return Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: SizedBox(
-        width: double.infinity,
+      color: colors.surface,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Color(0xFFD3CEC4), width: .7)),
+        ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 5,
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text('الصفحة ${_arabicNumber(pageNumber)}'),
-              ),
-              for (final label in labels)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(label),
+              Icon(Icons.auto_stories_outlined, size: 16, color: colors.primary),
+              const SizedBox(width: 7),
+              Text(
+                'الصفحة ${_arabicNumber(pageNumber)}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
                 ),
+              ),
+              if (labels.isNotEmpty) ...[
+                const SizedBox(width: 12),
+                Container(width: 1, height: 15, color: colors.outlineVariant),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    labels.join('  •  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
