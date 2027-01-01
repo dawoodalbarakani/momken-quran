@@ -287,7 +287,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     if (page == null) return;
     try {
       final viewPosition = _view.toView(localPosition);
-      final hit = page.hitTestView(viewPosition.dx, viewPosition.dy);
+      final hit = page.hitTestView(
+        viewPosition.dx,
+        viewPosition.dy,
+        QvpHitOptions(maxDistance: widget.qvpSettings.hitMaxDistance),
+      );
       if (hit == null) return;
 
       if (hit.word >= 0 && hit.word < page.words.length) {

@@ -371,7 +371,7 @@ class ReaderSettingsScreen extends StatelessWidget {
                   onChanged: (value) => updateQvp(qvpSettings.copyWith(maxZoom: value)),
                 ),
                 qvpSlider(
-                  title: 'مسافة التقاط اللمس', description: 'مدى التقاط الكلمة عند اللمس بوحدات صفحة QVP؛ القيمة الأقل أكثر دقة.',
+                  title: 'مسافة التقاط اللمس', description: 'مدى التقاط الكلمة بوحدات صفحة QVP؛ الصفر يعني بلا حد، والقيم الأعلى تضع حدًا للمسافة.',
                   value: qvpSettings.hitMaxDistance, min: 0, max: 12, divisions: 12, suffix: '',
                   onChanged: (value) => updateQvp(qvpSettings.copyWith(hitMaxDistance: value)),
                 ),

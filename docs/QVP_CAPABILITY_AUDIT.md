@@ -12,7 +12,7 @@
 | Vector page rendering | `QvpEngine.loadPage`, `QvpPageView` | Integrated; QVP remains the only mushaf page renderer. |
 | Cross-page navigation metadata | `QvpAtlas`: `pageOf`, `pageRange`, `surah`, `juz`, `hizb`, `rubuAlHizb`, `searchSurahs` | Atlas is loaded and used for reader metadata/navigation. |
 | Letter geometry | Optional matching `NNN.qvl`; `attachLetters`, `letters`, `letterMembers`, `letterAtOffset` | Matching letter sidecars are loaded when available. Availability is checked per page. |
-| Word hit-testing | `hitTestView`, `hitTestExactView`, `hitTest` | Used by the custom long-press path. |
+| Word hit-testing | `hitTestView`, `hitTestExactView`, `hitTest` | Used by the custom long-press path with the persisted hitMaxDistance passed through QvpHitOptions; short tap remains reserved for reader controls. |
 | Letter hit-testing | `hitTestLetterView`, `hitTestLetter` | Available in the pinned API; not yet integrated into the reader interaction. |
 | Word-level highlighting | `highlight(T.word(index), style)` | Used for the selected word. |
 | Ayah highlighting | `highlight(T.ayah(surah, ayah), style)` | Used for ayah details. |
@@ -20,10 +20,10 @@
 | Memorisation masks | `mask`, `maskFrom`, `maskOptions`, `unmaskNext`, `maskBack`, `removeMask` | Page/selected-ayah mask controls are integrated. |
 | Progressive reveal | `revealStart`, `revealGoto`, `revealStepOf`, `revealStop` | Integrated in the memorisation sheet. |
 | Page layout | `QvpViewLayout`, `QvpLayoutSpec` | Persistent settings drive line spacing, side padding, aspect slack, page fill and surah-header frames; header/footer reservations and page grid remain app-controlled. |
-| Zoom and pan | `QvpViewController`, `QvpZoomMode`, `maxZoom`, `panZoomEnabled` | Integrated with persisted stepped/continuous/magnify mode, pan/zoom toggle and max zoom setting. |
+| Zoom and pan | `QvpViewController`, `QvpZoomMode`, `maxZoom`, `panZoomEnabled` | Integrated with persisted stepped/continuous/magnify mode, pan/zoom toggle and max zoom setting. maxZoom is the magnifier ceiling in QVP 1.0.2, not a universal zoom multiplier. |
 | Page text and search | `text`, `wordTextStandard`, `search` | App search currently uses the Quran text repository; QVP page-local search is not integrated. |
 | Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
-| Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Not integrated. Useful for compact ayah previews, not a replacement page renderer. |
+| Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Integrated as a separate responsive ayah preview inside word/ayah details, including cross-page ayahs; it does not replace the full-page reader. |
 | Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress` | Not integrated. Requires a separately licensed and compatible `.qvo` set. |
 | Export | Flutter 1.0.1 page geometry and text APIs | No Flutter `cropSvg` method was found in the pinned package's public `QvpPage` API; do not assume the web export API is available in Flutter. |
 
@@ -36,7 +36,7 @@
 
 ### Word and letter interaction
 - Hit-test a point in viewport coordinates with `hitTestView`; `QvpPageView` also exposes `onWordTap`, `onDecorationTap` and `onEmptyTap` callbacks.
-- The current app intentionally uses its own pointer listener for the required short-tap / long-press contract instead of enabling QVP's built-in drag selection.
+- The current app intentionally uses its own pointer listener for the required short-tap / long-press contract instead of enabling QVP's built-in drag selection. The app passes QvpHitOptions(maxDistance: hitMaxDistance) to the long-press hit test; QVP defines maxDistance <= 0 as unlimited.
 - Hit-test a letter/mark with `hitTestLetterView`; inspect `word`, `letter`, `at`, `mark`, `markName`, `isExact` and distance.
 - Read a word's letters and their vector members, and map text offsets to letter indices.
 - Apply letter-level styles with `QvpLetterQuery` and `styleLetters`.
@@ -71,7 +71,7 @@
 2. **Add letter-aware details only as an explicit extension.** Use `hitTestLetterView` after confirming the matching page's letter layer is attached. Keep word details as the fallback when the letter hit is absent or inexact. Do not infer a character offset from the word hit.
 3. **Expose the Tajweed legend and per-letter rule.** Use the loaded scheme's own legend and `tajweedClassAt`; do not hardcode a separate rule-to-colour map.
 4. **Improve memorisation UX using existing QVP operations.** Offer word/ayah/page scopes and hide/block/blur styles, preserving current reveal state and page lifecycle.
-5. **Add passage previews for ayah cards.** Evaluate `QvpPassage` as a separate compact component; do not replace the full-page QVP reader.
+5. **Validate passage previews on physical Android.** The QVP passage preview is integrated; verify its painting, cross-page clipping, layout and disposal on-device. Do not replace the full-page QVP reader.
 6. **Evaluate ornaments and export independently.** Require verified redistributable assets and visual conformance tests before shipping.
 7. **Evaluate QVP page-local search and recitation mapping.** `search` searches one loaded page; `reciteMap` maps segment counts to words but does not provide audio timing. Flutter 1.0.2 does not expose the web API's `cropSvg`; investigate a supported Flutter export path separately.
 
@@ -86,3 +86,22 @@
 ## 5. Upstream version note
 
 The upstream engine has a `v1.0.2` release after the app's pinned `1.0.1`. Its release note describes a medallion placement fix for the `hafs-kfgqpc-1405` mushaf and states that no page of `hafs-kfgqpc-1441` changes. The app now pins `qvp_flutter 1.0.2`; its package upgrade was validated by the Android CI run recorded in the repository.
+
+
+## 6. App settings wiring (verified against QVP Flutter 1.0.2)
+
+| Setting | App control | Runtime consumer | Notes |
+|---|---|---|---|
+| Line spacing | Slider | QvpViewLayout.lineSpacing | Persisted locally. |
+| Side padding | Slider | QvpViewLayout.padSide | Does not alter reserved header/footer/control bands. |
+| Aspect slack | Slider | QvpViewLayout.maxAspectSlack | Persisted locally. |
+| Fill available height | Switch | QvpViewLayout.fillHeight | App guard keeps pages 1–2 on their printed layout. |
+| Surah header frames | Switch | QvpViewLayout.surahHeaderFrames | Uses frames present in the page data. |
+| Pan/zoom | Switch | QvpPageView.panZoomEnabled | Does not enable QVP text-selection gestures. |
+| Maximum zoom | Slider | QvpPageView.maxZoom | QVP documents this as the magnifier ceiling. |
+| Hit distance | Slider | QvpPageView.hitMaxDistance and custom long-press QvpHitOptions.maxDistance | QVP defines zero or below as unlimited. |
+| Paper shadow | Switch | QvpPageView.paperShadow | Presentation only. |
+| Zoom mode | Selector | QvpPageViewState.setZoomMode | Stepped, continuous or magnify. |
+| Tajweed | Switch | QvpPage.styleTajweed / removeStyle | Requires matching letter geometry on the loaded page. |
+
+The settings model is persisted through SharedPreferences; serialization, range clamping and invalid zoom-mode fallback are covered by unit tests. No UI control is provided for lower-level fields that the Flutter view wrapper does not expose (for example crop margins or banner zoom). Header/footer padding, page grid lines, printed pages 1–2 and selection-disabled interaction remain protected app invariants.

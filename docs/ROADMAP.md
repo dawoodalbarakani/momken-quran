@@ -10,7 +10,8 @@
 - [x] Pin QVP data release v1.1.0 for hafs-kfgqpc-1441.
 - [x] Migrate to QVP format 2 and remove legacy words sidecars.
 - [x] Verify page/atlas/letter bytes by manifest SHA-256 and byte length.
-- [x] Attach published QVL layers and load the edition-matched Dar al-Maʿrifa QTD scheme with manifest integrity verification.
+- [x] Attach published QVL layers when present and load the edition-matched Dar al-Maʿrifa QTD scheme with manifest integrity verification.
+- [x] Persist and wire the Flutter-exposed QVP reader settings; cover settings serialization, clamping and invalid values with unit tests.
 - [x] Wire word taps, ayah highlighting, range selection and citation text.
 - [ ] Run Flutter analyze/tests and all CI build targets on this branch.
 - [ ] Verify Android native FFI and Web WASM at runtime.
@@ -42,7 +43,7 @@
 ## Phase 5 — Search, recitation and accessibility
 - [ ] Cross-page search using QVP search and atlas metadata.
 - [ ] Audio recitation providers and ayah/word synchronization.
-- [x] QVP passage preview for a selected ayah, including cross-page fragments.
+- [x] QVP passage preview for a selected ayah, including cross-page fragments (physical Android rendering verification remains pending).
 - [x] Tajweed legend from the loaded QTD scheme in reader settings.
 - [ ] Letter-level detail panel after a complete matching QVL layer set is available.
 - [ ] Accessibility, screen-reader labels and reading controls.
