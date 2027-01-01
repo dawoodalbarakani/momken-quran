@@ -1,65 +1,140 @@
-# Momken Quran
+import 'package:flutter/material.dart';
+import 'package:momken_quran/data/reading_plan_store.dart';
 
-**مصحف ممكن** — an Arabic-first Flutter Mushaf reader for the Hafs Madinah Mushaf (KFGQPC 1441 AH), powered by the official Quran.ws QVP engine.
+class ReaderKhatmaScreen extends StatefulWidget {
+  const ReaderKhatmaScreen({
+    super.key,
+    required this.currentPage,
+    required this.onContinue,
+  });
 
-## Approved product decisions
-- Android, iOS, Web, Windows, macOS and Linux.
-- Hafs 'an Asim; KFGQPC Madinah Mushaf, 1441 AH.
-- Official `qvp_flutter 1.0.1`, pinned exactly.
-- Immutable page-data release `v1.1.0`, edition `hafs-kfgqpc-1441`, QVP format 2.
-- Tajweed scheme release `v0.6.0`, Dar al-Maʿrifa edition.
-- Native mobile/desktop full-pack download and local offline page storage; Web uses its separate CDN strategy.
-- Bundled Hafs text/search via `quran_text 0.1.0`.
+  final int currentPage;
+  final VoidCallback onContinue;
 
-## Current implementation
-- Quran.ws QVP 1.0.1 native FFI / WebAssembly engine.
-- Vector Mushaf page rendering and RTL navigation across 604 pages.
-- Native mobile/desktop: download the full GitHub release archive on first use, verify its pinned SHA-256 and every `VERSION.json` file digest, then activate the local pack atomically. No runtime `cdn.quran.ws` requests on these platforms.
-- Web: verify and load the atlas/page assets from the immutable Quran.ws CDN manifest.
-- Exact word hit testing, word and ayah identification, word/ayah highlighting.
-- Long-press range selection and selection text with citation.
-- Optional QVL letter layers, exact letter taps and Dar al-Maʿrifa tajweed coloring, with QTD manifest SHA-256 verification.
-- Arabic RTL, responsive page stage, persistent system/light/dark theme modes, loading and retry states.
-- Tap-to-reveal reader chrome with automatic four-second inactivity hiding; Quran page remains full-screen when controls are hidden.
-- Dedicated settings and local-search screens, a right-side 114-surah navigation panel, today-reading sheet, and Mushaf-style five-item bottom navigation.\n- Local reading library for verse favorites, bookmarks and personal notes, persisted on-device; library lists support navigation back to the saved page and deletion.\n- Last reading page is restored on the next launch; reading position is stored locally and constrained to the 604-page Mushaf.
-- Word, ayah and exact-letter bottom sheets for QVP hit-test results.
+  @override
+  State<ReaderKhatmaScreen> createState() => _ReaderKhatmaScreenState();
+}
 
-## Engine and data compatibility
-The engine and page data are independently versioned. This app pins:
-- Engine package: `qvp_flutter 1.0.1`.
-- Page data: `qvp/v1.1.0/hafs-kfgqpc-1441`.
-- Tajweed scheme: `tajweed/v0.6.0/hafs-kfgqpc-1441/dar-al-maarifa.qtd`.
+class _ReaderKhatmaScreenState extends State<ReaderKhatmaScreen> {
+  late Future<(KhatmaPlan?, List<ReadingDayProgress>)> _data;
 
-The 1.0 engine requires QVP format 2. It reads the word text, signs and search form directly from each page; the old `NNN.words.json` sidecars and format-1 checks are removed. Each requested `.qvp` and atlas asset, and each available `.qvl` layer, is verified against the immutable edition manifest before decoding or attaching. The edition-specific QTD tajweed file is verified against its own versioned manifest and its embedded Mushaf id before loading. Tajweed is applied only after the page's matching letter layer has attached successfully.
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
 
-The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verify those assets instead of downloading an older engine build into the package cache.
+  void _reload() {
+    _data = Future.wait<Object?>([
+      ReadingPlanStore.activePlan(),
+      ReadingPlanStore.dailyProgress(days: 7),
+    ]).then((values) => (
+          values[0] as KhatmaPlan?,
+          values[1] as List<ReadingDayProgress>,
+        ));
+  }
 
-Native page data is pinned to the GitHub release `data-v1.1.0`, asset `quran-engine-pages-hafs-kfgqpc-1441.tar.gz` (54,040,091 bytes; SHA-256 `dd3a2aabd2b5396257ae7bc8992a5d1db02ffebd83c7a862b6adfe940c4556e3`). The app validates the archive and every file listed in `VERSION.json`, stages extraction, and only then activates the local pack. First run requires a connection and temporary storage; later launches use local files.
+  Future<void> _start(int days) async {
+    await ReadingPlanStore.startPlan(days);
+    await ReadingPlanStore.recordPageRead(widget.currentPage);
+    if (!mounted) return;
+    setState(_reload);
+  }
 
-`quran_text: ^0.1.0` supplies bundled Hafs text for local ayah lookup and search on native platforms. The native Dar al-Maʿrifa QTD scheme is prepared at build time from the pinned Quran.ws npm package and verified before loading. The page archive does not include a complete QVL letter-layer set, so letter-level hit testing and tajweed coloring remain conditional on a matching verified layer. Web continues to use the CDN for page data because the full release bundle is Brotli-compressed and not directly decodable by browser APIs.
+  String _dateLabel(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
 
-## Text integrity and interpretation
-- Never synthesize, normalize, silently correct or retype Quranic text.
-- Use `wordTextStandard` for labels and copied text; the engine's `word.text` is font-encoded and is not a general-purpose label string.
-- Tafsir is not part of the QVP renderer. It requires a separately sourced, licensed and versioned tafsir dataset/API and is not represented as available in this engine milestone.
-- Verify rendered pages against an authorised printed Mushaf before release.
-
-## Development
-
-Requires Flutter 3.44+ and Dart 3.12+ (CI follows the latest stable Flutter release).
-
-```bash
-bash tool/bootstrap_platforms.sh
-flutter pub get
-bash tool/prepare_qvp_web_engine.sh
-python3 tool/prepare_qvp_tajweed_asset.py
-flutter analyze
-flutter test
-flutter build web --wasm
-```
-
-## Status
-The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage, local text search, reading-library persistence and last-page restoration are implemented on this branch; web remains CDN-backed. Audio and tafsir remain separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
-
-## Licensing
-Engine code, page data, KFGQPC artwork, tajweed schemes, fonts and the application each retain their own notices and terms. Review upstream notices before redistribution.
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: const Text('الختمة وتقدم القراءة')),
+          body: FutureBuilder<(KhatmaPlan?, List<ReadingDayProgress>)>(
+            future: _data,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return const Center(child: Text('تعذر تحميل تقدم القراءة المحلي'));
+              }
+              final plan = snapshot.data!.$1;
+              final days = snapshot.data!.$2;
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text('خطة ختم القرآن', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  if (plan == null)
+                    const Text('اختر مدة الختمة لبدء تسجيل تقدمك على هذا الجهاز.')
+                  else ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('ختمة ${plan.durationDays} يومًا',
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 12),
+                            LinearProgressIndicator(value: plan.completion.clamp(0.0, 1.0)),
+                            const SizedBox(height: 8),
+                            Text('أكملت ${plan.pagesRead.length} من 604 صفحة'),
+                            Text('المتبقي ${plan.pagesRemaining} صفحة • المعدل اليومي ${plan.pagesPerDay.toStringAsFixed(1)} صفحة'),
+                            Text('اليوم ${plan.dayNumberAt(DateTime.now()).clamp(1, plan.durationDays)} من ${plan.durationDays}'),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: widget.onContinue,
+                      icon: const Icon(Icons.menu_book_outlined),
+                      label: Text('متابعة القراءة من الصفحة ${widget.currentPage}'),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Text(plan == null ? 'اختر مدة الختمة' : 'بدء خطة جديدة',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final duration in [30, 45, 60])
+                        OutlinedButton(
+                          onPressed: () => _start(duration),
+                          child: Text('ختمة ${duration} يومًا'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Text('القراءة خلال آخر 7 أيام',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  for (final day in days)
+                    Card(
+                      child: ListTile(
+                        dense: true,
+                        title: Text(_dateLabel(day.date)),
+                        subtitle: Text('${day.pagesRead} صفحة مقروءة'),
+                        trailing: Icon(
+                          day.pagesRead > 0 ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+                          color: day.pagesRead > 0
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'يُسجل التطبيق الصفحة مرة واحدة يوميًا عند فتحها بنجاح. إحصاءات القراءة محلية على هذا الجهاز.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+}
