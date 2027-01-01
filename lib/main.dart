@@ -807,6 +807,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                   ),
                 ),
               ),
+              ),
               Positioned(
                 bottom: 0,
                 left: 0,
@@ -857,6 +858,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ),
                   ),
                 ),
+              ),
               ),
             ],
           ),
