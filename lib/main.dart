@@ -153,6 +153,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   int _wordHighlight = 0;
   int _tajweedHandle = 0;
   bool _tajweedEnabled = true;
+  int? _selectedSurah;
+  int? _selectedAyah;
+  String _maskMode = 'hide';
+  bool _revealEnabled = false;
+  int _revealPosition = -1;
+  int _revealStepCount = 0;
   bool _controlsVisible = false;
   Timer? _controlsTimer;
   Timer? _longPressTimer;
@@ -299,6 +305,98 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  Future<void> _openMemorization() async {
+    _revealControls();
+    final page = _page;
+    if (page == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          void refresh() {
+            if (mounted) setState(() {});
+            setSheetState(() {});
+          }
+
+          return ReaderMemorizationSheet(
+            hasSelectedAyah: _selectedSurah != null && _selectedAyah != null,
+            revealEnabled: _revealEnabled,
+            revealPosition: _revealPosition,
+            revealStepCount: _revealStepCount,
+            maskedWords: page.maskWords().length,
+            hiddenWords: page.maskHidden().length,
+            onMaskSelectedAyah: () {
+              final surah = _selectedSurah;
+              final ayah = _selectedAyah;
+              if (surah == null || ayah == null) return;
+              page.maskOptions(
+                blockColor: QvpColor.fromColor(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+              );
+              page.mask(T.ayah(surah, ayah), _maskMode);
+              refresh();
+            },
+            onMaskPage: () {
+              page.maskOptions(
+                blockColor: QvpColor.fromColor(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+              );
+              page.mask(T.page(), _maskMode);
+              refresh();
+            },
+            onRevealNext: () {
+              page.unmaskNext(1);
+              refresh();
+            },
+            onHideBack: () {
+              page.maskBack(1);
+              refresh();
+            },
+            onClearMask: () {
+              page.removeMask();
+              page.revealStop();
+              _revealEnabled = false;
+              _revealPosition = -1;
+              _revealStepCount = 0;
+              refresh();
+            },
+            onToggleReveal: () {
+              if (_revealEnabled) {
+                page.revealStop();
+                _revealEnabled = false;
+                _revealPosition = -1;
+                _revealStepCount = 0;
+              } else {
+                _revealStepCount = page.revealStart(
+                  lit: 2,
+                  grey: QvpColor.fromColor(
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                  ),
+                  ink: QvpColor.fromColor(
+                    Theme.of(context).colorScheme.onSurface,
+                  ),
+                  transitionMs: 150,
+                );
+                _revealPosition = -1;
+                _revealEnabled = true;
+              }
+              refresh();
+            },
+            onRevealPositionChanged: (value) {
+              _revealPosition = value.round();
+              page.revealGoto(_revealPosition);
+              refresh();
+            },
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _openToday() async {
     _revealControls();
     await showModalBottomSheet<void>(
@@ -360,36 +458,13 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   }) async {
     var note = '';
     if (kind == ReaderLibraryKind.note) {
-      final controller = TextEditingController();
       final result = await showDialog<String>(
         context: context,
-        builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text('إضافة ملاحظة للآية'),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'اكتب ملاحظتك الخاصة...',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('إلغاء'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
-                child: const Text('حفظ'),
-              ),
-            ],
-          ),
+        builder: (_) => const ReaderNoteDialog(
+          title: 'إضافة ملاحظة للآية',
+          saveLabel: 'حفظ',
         ),
       );
-      controller.dispose();
       if (result == null || result.isEmpty || !mounted) return;
       note = result;
     }
@@ -520,6 +595,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       setState(() {
         _page = next;
         _pageNumber = target;
+        _selectedSurah = null;
+        _selectedAyah = null;
+        _revealEnabled = false;
+        _revealPosition = -1;
+        _revealStepCount = 0;
         _surahName = metadata.surahName;
         _juzNumber = metadata.juzNumber;
         _divisions = metadata.divisions;
@@ -665,6 +745,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         onMenu: _openNavigation,
                         onTajweed: _toggleTajweed,
                         tajweedEnabled: _tajweedEnabled,
+                        onMemorization: _openMemorization,
                       ),
                     ),
                   ),
@@ -748,6 +829,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Future<void> _showAyahDetails(int surah, int ayah) async {
     final page = _page;
     if (page == null) return;
+    _selectedSurah = surah;
+    _selectedAyah = ayah;
     if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
     _wordHighlight = page.highlight(
       T.ayah(surah, ayah),
@@ -863,6 +946,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   Future<void> _showWordDetails(QvpWordInfo word) async {
     final page = _page;
     if (page == null) return;
+    _selectedSurah = word.surah;
+    _selectedAyah = word.ayah;
     if (_wordHighlight != 0) page.removeHighlight(_wordHighlight);
     _wordHighlight = page.highlight(
       T.ayah(word.surah, word.ayah),
@@ -1060,6 +1145,7 @@ class _ReaderToolbar extends StatelessWidget {
     required this.onMenu,
     required this.onTajweed,
     required this.tajweedEnabled,
+    required this.onMemorization,
   });
 
   final Color ink;
@@ -1069,6 +1155,7 @@ class _ReaderToolbar extends StatelessWidget {
   final VoidCallback onMenu;
   final VoidCallback onTajweed;
   final bool tajweedEnabled;
+  final VoidCallback onMemorization;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -1085,6 +1172,7 @@ class _ReaderToolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(onPressed: onSearch, icon: Icon(Icons.search, color: ink, size: 32), tooltip: 'بحث'),
                 IconButton(onPressed: onTajweed, icon: Icon(Icons.palette_outlined, color: tajweedEnabled ? ink : ink.withValues(alpha: 0.4), size: 26), tooltip: 'التجويد'),
+                IconButton(onPressed: onMemorization, icon: Icon(Icons.psychology_outlined, color: ink, size: 26), tooltip: 'التدريب على الحفظ'),
               ]),
               IconButton(onPressed: onMenu, icon: Icon(Icons.format_list_bulleted, color: ink, size: 30), tooltip: 'القائمة'),
             ],
