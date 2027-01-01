@@ -29,6 +29,7 @@
 - Word, ayah and exact-letter bottom sheets for QVP hit-test results.
 - Quran Engine memorisation mode: hide or block the selected ayah or the full page, reveal the next masked word, hide the previous word again, and clear the mask.
 - Progressive page recall: the engine dims the page and reveals a configurable two-word window, with a slider to move through the reveal steps.
+- Initial online surah playback through `just_audio 0.10.6` and the official MP3Quran v4 API, using a Hafs an Asim murattal recording; playback state, buffering, seeking and API errors are surfaced in an Arabic RTL bottom sheet.
 - Memorisation overlays are page-scoped and reset when the reader navigates to another page; the canonical Quran text and page data remain unchanged.
 
 ## Engine and data compatibility
@@ -66,7 +67,7 @@ flutter build web --wasm
 ```
 
 ## Status
-The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage, local text search, reading-library persistence, last-page restoration, khatma plans and daily reading history are implemented on this branch; web remains CDN-backed. Audio and tafsir remain separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
+The QVP 1.0.1 integration is under CI verification. A successful build does not prove runtime CDN reachability or visual correctness; Android and browser runtime checks and printed-Mushaf comparison remain release gates. Native full-pack offline storage, local text search, reading-library persistence, last-page restoration, khatma plans and daily reading history are implemented on this branch; web remains CDN-backed. Basic surah audio playback is implemented; reciter selection, repeat controls, background playback and verified ayah/word synchronization remain separate work. Tafsir remains separate work. Runtime verification on real Android/desktop devices and printed-Mushaf comparison are still required.
 
 ## Licensing
 Engine code, page data, KFGQPC artwork, tajweed schemes, fonts and the application each retain their own notices and terms. Review upstream notices before redistribution.
