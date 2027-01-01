@@ -67,6 +67,33 @@ void main() {
     );
   });
 
+  testWidgets('a swipe that returns to its origin does not toggle reader controls', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    final gesture = await tester.startGesture(const Offset(180, 350));
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.moveBy(const Offset(-20, 0));
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-top-controls'))).opacity,
+      0,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
+      0,
+    );
+  });
+
+  testWidgets('reader app uses the approved earth-grounded light surface', (tester) async {
+    await tester.pumpWidget(const MomkenQuranApp());
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme?.scaffoldBackgroundColor, const Color(0xFFF7F5F0));
+    expect(app.darkTheme?.scaffoldBackgroundColor, const Color(0xFF171C18));
+  });
+
   testWidgets('app remains Arabic RTL and has full-screen reader overlays', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
