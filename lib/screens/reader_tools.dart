@@ -379,33 +379,33 @@ class ReaderPageFooter extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
             children: [
-              Icon(Icons.auto_stories_outlined, size: 16, color: colors.primary),
-              const SizedBox(width: 7),
-              Text(
-                'الصفحة ${_arabicNumber(pageNumber)}',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (labels.isNotEmpty) ...[
-                const SizedBox(width: 12),
-                Container(width: 1, height: 15, color: colors.outlineVariant),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    labels.join('  •  '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.auto_stories_outlined, size: 16, color: colors.primary),
+                  const SizedBox(width: 7),
+                  Text(
+                    'الصفحة ${_arabicNumber(pageNumber)}',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                ],
+              ),
+              for (final label in labels)
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              ],
             ],
           ),
         ),
