@@ -805,6 +805,8 @@ class ReaderMemorizationSheet extends StatelessWidget {
     required this.revealStepCount,
     required this.maskedWords,
     required this.hiddenWords,
+    this.maskMode = 'hide',
+    this.onMaskModeChanged,
     required this.onMaskSelectedAyah,
     required this.onMaskPage,
     required this.onRevealNext,
@@ -820,6 +822,8 @@ class ReaderMemorizationSheet extends StatelessWidget {
   final int revealStepCount;
   final int maskedWords;
   final int hiddenWords;
+  final String maskMode;
+  final ValueChanged<String>? onMaskModeChanged;
   final VoidCallback onMaskSelectedAyah;
   final VoidCallback onMaskPage;
   final VoidCallback onRevealNext;
@@ -854,6 +858,25 @@ class ReaderMemorizationSheet extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Text('طريقة الإخفاء'),
+                  const SizedBox(width: 12),
+                  DropdownButton<String>(
+                    value: maskMode,
+                    items: const [
+                      DropdownMenuItem(value: 'hide', child: Text('إخفاء')),
+                      DropdownMenuItem(value: 'block', child: Text('حجب')),
+                    ],
+                    onChanged: onMaskModeChanged == null
+                        ? null
+                        : (value) {
+                            if (value != null) onMaskModeChanged!(value);
+                          },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
