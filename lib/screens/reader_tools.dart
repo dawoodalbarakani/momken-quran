@@ -464,7 +464,7 @@ class ReaderSettingsScreen extends StatelessWidget {
                 if (ornamentAttribution != null && ornamentAttribution!.isNotEmpty)
                   'النسبة: $ornamentAttribution',
                 'الترخيص لا يشمل الطباعة.',
-              ].join('\\n'),
+              ].join(' • '),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
