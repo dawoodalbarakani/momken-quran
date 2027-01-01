@@ -183,68 +183,11 @@ class ReaderNavigationPanel extends StatelessWidget {
     onSelectPage(page);
   }
 
-  int? _parsePage(String value) {
-    final normalized = value.trim().replaceAllMapped(
-      RegExp('[٠-٩]'),
-      (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) - 0x660 + 0x30),
-    );
-    final page = int.tryParse(normalized);
-    if (page == null || page < 1 || page > 604) return null;
-    return page;
-  }
-
   Future<void> _openPagePicker(BuildContext context) async {
-    final controller = TextEditingController(text: '$currentPage');
-    String? error;
     final selected = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text('الانتقال إلى صفحة'),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: 'رقم الصفحة',
-                helperText: 'أدخل رقمًا من ١ إلى ٦٠٤',
-                errorText: error,
-                border: const OutlineInputBorder(),
-              ),
-              onSubmitted: (value) {
-                final page = _parsePage(value);
-                if (page == null) {
-                  setDialogState(() => error = 'رقم الصفحة يجب أن يكون بين ١ و٦٠٤');
-                } else {
-                  Navigator.pop(dialogContext, page);
-                }
-              },
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('إلغاء'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final page = _parsePage(controller.text);
-                  if (page == null) {
-                    setDialogState(() => error = 'رقم الصفحة يجب أن يكون بين ١ و٦٠٤');
-                  } else {
-                    Navigator.pop(dialogContext, page);
-                  }
-                },
-                child: const Text('انتقال'),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => _PageJumpDialog(initialPage: currentPage),
     );
-    controller.dispose();
     if (selected != null && context.mounted) _select(context, selected);
   }
 
@@ -380,6 +323,81 @@ String _arabicNumber(int value) {
 
 
 
+int? _parseMushafPage(String value) {
+  final normalized = value.trim().replaceAllMapped(
+    RegExp('[٠-٩]'),
+    (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) - 0x660 + 0x30),
+  );
+  final page = int.tryParse(normalized);
+  if (page == null || page < 1 || page > 604) return null;
+  return page;
+}
+
+class _PageJumpDialog extends StatefulWidget {
+  const _PageJumpDialog({required this.initialPage});
+
+  final int initialPage;
+
+  @override
+  State<_PageJumpDialog> createState() => _PageJumpDialogState();
+}
+
+class _PageJumpDialogState extends State<_PageJumpDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.initialPage}');
+  }
+
+  void _submit() {
+    final page = _parseMushafPage(_controller.text);
+    if (page == null) {
+      setState(() => _error = 'رقم الصفحة يجب أن يكون بين ١ و٦٠٤');
+      return;
+    }
+    Navigator.pop(context, page);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('الانتقال إلى صفحة'),
+          content: TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              labelText: 'رقم الصفحة',
+              helperText: 'أدخل رقمًا من ١ إلى ٦٠٤',
+              errorText: _error,
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: _submit,
+              child: const Text('انتقال'),
+            ),
+          ],
+        ),
+      );
+}
 class ReaderPageHeader extends StatelessWidget {
   const ReaderPageHeader({
     super.key,
