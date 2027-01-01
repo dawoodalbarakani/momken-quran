@@ -10,6 +10,7 @@ import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:momken_quran/screens/reader_audio_sheet.dart';
+import 'package:momken_quran/screens/reader_copy_actions.dart';
 import 'package:momken_quran/screens/reader_khatma_screen.dart';
 import 'package:momken_quran/theme/momken_quran_theme.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
@@ -1082,6 +1083,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                       ),
                 ),
                 const SizedBox(height: 8),
+                ReaderCopyActions(
+                  onCopyWord: () => unawaited(_copyReaderText(
+                    wordText,
+                    successMessage: 'تم نسخ الكلمة',
+                  )),
+                  onCopyAyah: () => unawaited(_copyReaderText(
+                    ayahText,
+                    successMessage: 'تم نسخ الآية',
+                  )),
+                ),
                 SelectableText(
                   ayahText,
                   textAlign: TextAlign.center,
@@ -1101,6 +1112,18 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _copyReaderText(
+    String value, {
+    required String successMessage,
+  }) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: value));
+      if (mounted) _showMessage(successMessage);
+    } catch (_) {
+      if (mounted) _showMessage('تعذر نسخ النص');
+    }
   }
 
   void _showMessage(String message) {

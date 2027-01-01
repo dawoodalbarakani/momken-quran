@@ -2,9 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/main.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
+import 'package:momken_quran/screens/reader_copy_actions.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 void main() {
+  testWidgets('word details copy actions copy the exact selected text', (tester) async {
+    var copiedWord = '';
+    var copiedAyah = '';
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ReaderCopyActions(
+          onCopyWord: () => copiedWord = 'الرَّحْمَٰنِ',
+          onCopyAyah: () => copiedAyah = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('نسخ الكلمة'));
+    await tester.tap(find.text('نسخ الآية'));
+
+    expect(copiedWord, 'الرَّحْمَٰنِ');
+    expect(copiedAyah, 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ');
+  });
+
   testWidgets('reader chrome is hidden until a tap and auto-hides after inactivity', (tester) async {
     await tester.pumpWidget(const MomkenQuranApp());
 
