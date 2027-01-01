@@ -757,3 +757,197 @@ class _ReaderLibraryScreenState extends State<ReaderLibraryScreen> {
         ),
       );
 }
+
+
+class ReaderNoteDialog extends StatefulWidget {
+  const ReaderNoteDialog({
+    super.key,
+    required this.title,
+    required this.saveLabel,
+    this.initialValue = '',
+  });
+
+  final String title;
+  final String saveLabel;
+  final String initialValue;
+
+  @override
+  State<ReaderNoteDialog> createState() => _ReaderNoteDialogState();
+}
+
+class _ReaderNoteDialogState extends State<ReaderNoteDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(widget.title),
+          content: TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              hintText: 'اكتب ملاحظتك الخاصة...',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: _save,
+              child: Text(widget.saveLabel),
+            ),
+          ],
+        ),
+      );
+}
+
+class ReaderMemorizationSheet extends StatelessWidget {
+  const ReaderMemorizationSheet({
+    super.key,
+    required this.hasSelectedAyah,
+    required this.revealEnabled,
+    required this.revealPosition,
+    required this.revealStepCount,
+    required this.maskedWords,
+    required this.hiddenWords,
+    required this.onMaskSelectedAyah,
+    required this.onMaskPage,
+    required this.onRevealNext,
+    required this.onHideBack,
+    required this.onClearMask,
+    required this.onToggleReveal,
+    required this.onRevealPositionChanged,
+  });
+
+  final bool hasSelectedAyah;
+  final bool revealEnabled;
+  final int revealPosition;
+  final int revealStepCount;
+  final int maskedWords;
+  final int hiddenWords;
+  final VoidCallback onMaskSelectedAyah;
+  final VoidCallback onMaskPage;
+  final VoidCallback onRevealNext;
+  final VoidCallback onHideBack;
+  final VoidCallback onClearMask;
+  final VoidCallback onToggleReveal;
+  final ValueChanged<double> onRevealPositionChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxPosition = revealStepCount > 1 ? revealStepCount - 1 : 1;
+    final position = revealPosition.clamp(0, maxPosition).toDouble();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'التدريب على الحفظ',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'استخدم الإخفاء التدريجي لاختبار الحفظ دون تغيير نص المصحف.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: hasSelectedAyah ? onMaskSelectedAyah : null,
+                    icon: const Icon(Icons.visibility_off_outlined),
+                    label: const Text('إخفاء الآية المحددة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onMaskPage,
+                    icon: const Icon(Icons.layers_clear_outlined),
+                    label: const Text('إخفاء الصفحة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onRevealNext,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('كشف الكلمة التالية'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onHideBack,
+                    icon: const Icon(Icons.undo_rounded),
+                    label: const Text('إخفاء الكلمة السابقة'),
+                  ),
+                  TextButton.icon(
+                    onPressed: onClearMask,
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('إلغاء الإخفاء'),
+                  ),
+                ],
+              ),
+              if (maskedWords > 0) ...[
+                const SizedBox(height: 8),
+                Text('$hiddenWords من $maskedWords كلمة مخفية'),
+              ],
+              const Divider(height: 28),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('التدريب على الصفحة'),
+                subtitle: const Text('إظهار نافذة صغيرة من الكلمات مع تعتيم بقية الصفحة'),
+                value: revealEnabled,
+                onChanged: (_) => onToggleReveal(),
+              ),
+              Row(
+                children: [
+                  const Text('التقدم'),
+                  Expanded(
+                    child: Slider(
+                      min: 0,
+                      max: maxPosition.toDouble(),
+                      divisions: revealStepCount > 1 ? revealStepCount - 1 : null,
+                      value: position,
+                      onChanged: revealEnabled && revealStepCount > 1
+                          ? onRevealPositionChanged
+                          : null,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 58,
+                    child: Text(
+                      revealEnabled && revealStepCount > 0
+                          ? '${revealPosition + 1}/${revealStepCount}'
+                          : '—',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
