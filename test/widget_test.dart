@@ -317,9 +317,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('qvp-tajweed-enabled')));
     expect(settings.tajweedEnabled, isFalse);
     await tester.scrollUntilVisible(find.text('التكبير والتحريك'), 280, scrollable: scrollable);
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-pan-zoom')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-pan-zoom')));
     expect(settings.panZoomEnabled, isFalse);
     await tester.scrollUntilVisible(find.text('نمط التكبير'), 280, scrollable: scrollable);
+    await tester.ensureVisible(find.byKey(const ValueKey('qvp-zoom-mode')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('qvp-zoom-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('مكبر').last);
