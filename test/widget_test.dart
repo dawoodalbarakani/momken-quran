@@ -273,13 +273,13 @@ void main() {
       expect(find.text('الصفحة ${_arabicNumberForTest(pageNumber)}'), findsOneWidget);
       expect(find.text('الجزء ١'), findsOneWidget);
       expect(find.text('ربع الحزب ١'), findsOneWidget);
-      final footer = tester.getRect(find.byKey(const ValueKey('reader-footer-content')));
-      final pageMidpoint = tester.getSize(find.byType(Scaffold)).width / 2;
-      if (pageNumber.isOdd) {
-        expect(footer.center.dx, greaterThan(pageMidpoint));
-      } else {
-        expect(footer.center.dx, lessThan(pageMidpoint));
-      }
+      final footerAlignment = tester.widget<Align>(
+        find.byKey(const ValueKey('reader-footer-content')),
+      ).alignment;
+      expect(
+        footerAlignment,
+        pageNumber.isOdd ? Alignment.centerRight : Alignment.centerLeft,
+      );
     }
   });
 
