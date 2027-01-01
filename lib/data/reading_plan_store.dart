@@ -30,14 +30,21 @@ class KhatmaPlan {
         'pagesRead': pagesRead.toList()..sort(),
       };
 
-  factory KhatmaPlan.fromJson(Map<String, Object?> json) => KhatmaPlan(
-        durationDays: json['durationDays'] as int,
-        startedAt: DateTime.parse(json['startedAt'] as String),
-        pagesRead: (json['pagesRead'] as List<Object?>)
-            .whereType<int>()
-            .where((page) => page >= 1 && page <= 604)
-            .toSet(),
-      );
+  factory KhatmaPlan.fromJson(Map<String, Object?> json) {
+    final durationDays = json['durationDays'] as int;
+    if (![30, 45, 60].contains(durationDays)) {
+      throw const FormatException('Unsupported khatma duration');
+    }
+    final pages = json['pagesRead'] as List<Object?>;
+    return KhatmaPlan(
+      durationDays: durationDays,
+      startedAt: DateTime.parse(json['startedAt'] as String),
+      pagesRead: pages
+          .whereType<int>()
+          .where((page) => page >= 1 && page <= 604)
+          .toSet(),
+    );
+  }
 }
 
 class ReadingDayProgress {
