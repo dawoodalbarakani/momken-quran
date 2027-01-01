@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
+import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
 
 const _surahNames = <String>[
@@ -447,6 +448,136 @@ class _NavigationPanelAction extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      );
+}
+
+class ReaderLibraryScreen extends StatefulWidget {
+  const ReaderLibraryScreen({
+    super.key,
+    required this.kind,
+    required this.onSelectPage,
+  });
+
+  final ReaderLibraryKind kind;
+  final ValueChanged<int> onSelectPage;
+
+  @override
+  State<ReaderLibraryScreen> createState() => _ReaderLibraryScreenState();
+}
+
+class _ReaderLibraryScreenState extends State<ReaderLibraryScreen> {
+  late Future<List<ReaderLibraryEntry>> _entries;
+
+  String get _title => switch (widget.kind) {
+        ReaderLibraryKind.favorite => 'الآيات المفضلة',
+        ReaderLibraryKind.bookmark => 'الفواصل المرجعية',
+        ReaderLibraryKind.note => 'ملاحظاتي',
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    _entries = ReaderLibraryStore.entries(kind: widget.kind);
+  }
+
+  Future<void> _remove(ReaderLibraryEntry entry) async {
+    await ReaderLibraryStore.remove(entry.id);
+    if (!mounted) return;
+    setState(_reload);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم حذف العنصر من مكتبتك')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: Text(_title)),
+          body: FutureBuilder<List<ReaderLibraryEntry>>(
+            future: _entries,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return const Center(child: Text('تعذر تحميل مكتبة القراءة المحلية'));
+              }
+              final entries = snapshot.data ?? const <ReaderLibraryEntry>[];
+              if (entries.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.kind == ReaderLibraryKind.favorite
+                              ? Icons.star_border_rounded
+                              : widget.kind == ReaderLibraryKind.bookmark
+                                  ? Icons.bookmark_border_rounded
+                                  : Icons.sticky_note_2_outlined,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(height: 12),
+                        Text('لا توجد عناصر محفوظة بعد',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'يمكنك إضافة آية إلى هذه القائمة من نافذة تفاصيل الآية أثناء القراءة.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: entries.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  return Card(
+                    child: ListTile(
+                      title: Text(
+                        entry.text.isEmpty ? 'السورة ${entry.surah} • الآية ${entry.ayah}' : entry.text,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 5),
+                          Text('السورة ${entry.surah} • الآية ${entry.ayah} • الصفحة ${entry.page}'),
+                          if (entry.note.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(entry.note, maxLines: 3, overflow: TextOverflow.ellipsis),
+                          ],
+                        ],
+                      ),
+                      isThreeLine: entry.note.isNotEmpty,
+                      onTap: () {
+                        Navigator.pop(context);
+                        widget.onSelectPage(entry.page);
+                      },
+                      trailing: IconButton(
+                        tooltip: 'حذف',
+                        onPressed: () => _remove(entry),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
         ),
       );
