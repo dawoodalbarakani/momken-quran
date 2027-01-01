@@ -274,7 +274,7 @@ void main() {
       expect(find.text('الجزء ١'), findsOneWidget);
       expect(find.text('ربع الحزب ١'), findsOneWidget);
       final footer = tester.getRect(find.byKey(const ValueKey('reader-footer-content')));
-      final pageMidpoint = tester.view.logicalSize.width / 2;
+      final pageMidpoint = tester.getSize(find.byType(Scaffold)).width / 2;
       if (pageNumber.isOdd) {
         expect(footer.center.dx, greaterThan(pageMidpoint));
       } else {
