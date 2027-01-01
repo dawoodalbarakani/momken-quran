@@ -16,6 +16,8 @@ void main() {
       tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
       0,
     );
+    expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
 
     await tester.tapAt(const Offset(180, 350));
     await tester.pump(const Duration(milliseconds: 200));
@@ -39,6 +41,8 @@ void main() {
       tester.widget<AnimatedOpacity>(find.byKey(const ValueKey('reader-bottom-controls'))).opacity,
       0,
     );
+    expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
 
     await tester.tapAt(const Offset(180, 350));
     await tester.pump(const Duration(milliseconds: 200));
