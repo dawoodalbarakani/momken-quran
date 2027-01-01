@@ -19,11 +19,11 @@
 | Tajweed | `QvpEngine.loadTajweed`, `styleTajweed`, `tajweedClassAt` | Dar al-Maarifa scheme is loaded and page colouring can be toggled. Per-letter rule explanation is not yet integrated. |
 | Memorisation masks | `mask`, `maskFrom`, `maskOptions`, `unmaskNext`, `maskBack`, `removeMask` | Page/selected-ayah mask controls are integrated. |
 | Progressive reveal | `revealStart`, `revealGoto`, `revealStepOf`, `revealStop` | Integrated in the memorisation sheet. |
-| Page layout | `QvpViewLayout`, `QvpLayoutSpec` | Persistent settings drive line spacing, side padding, aspect slack, page fill and surah-header frames; header/footer reservations and page grid remain app-controlled. |
+| Page layout and page palette | `QvpViewLayout`, `QvpLayoutSpec`, `QvpPageView.paper/defaultInk` | Persistent settings drive layout and a shared page appearance selector (auto/light/dark/paper) drives QVP paper and ink immediately; header/footer reservations and page grid remain app-controlled. QVO dress palette integration is a separate pending step. |
 | Zoom and pan | `QvpViewController`, `QvpZoomMode`, `maxZoom`, `panZoomEnabled` | Integrated with persisted stepped/continuous/magnify mode, pan/zoom toggle and max zoom setting. maxZoom is the magnifier ceiling in QVP 1.0.2, not a universal zoom multiplier. |
 | Page text and search | `text`, `wordTextStandard`, `search` | App search currently uses the Quran text repository; QVP page-local search is not integrated. |
 | Recitation alignment | `ayahWordCount`, `reciteMap` | API available; no verified audio segment timing integration yet. |
-| Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Integrated as a separate responsive ayah preview inside word/ayah details, including cross-page ayahs; it does not replace the full-page reader. |
+| Passage composition | `QvpPassage.load`, `layout`, `paintPassage` | Integrated as the sole ayah visual preview in word and ayah details; duplicate plain-text ayah previews were removed. The full-page reader remains QVP. |
 | Ornaments / page dressing | `QvpEngine.loadOrnaments`, `QvpPage.dress`, `undress` | Not integrated. Requires a separately licensed and compatible `.qvo` set. |
 | Export | Flutter 1.0.1 page geometry and text APIs | No Flutter `cropSvg` method was found in the pinned package's public `QvpPage` API; do not assume the web export API is available in Flutter. |
 
@@ -105,3 +105,8 @@ The upstream engine has a `v1.0.2` release after the app's pinned `1.0.1`. Its r
 | Tajweed | Switch | QvpPage.styleTajweed / removeStyle | Requires matching letter geometry on the loaded page. |
 
 The settings model is persisted through SharedPreferences; serialization, range clamping and invalid zoom-mode fallback are covered by unit tests. No UI control is provided for lower-level fields that the Flutter view wrapper does not expose (for example crop margins or banner zoom). Header/footer padding, page grid lines, printed pages 1–2 and selection-disabled interaction remain protected app invariants.
+
+
+## 7. Unified page appearance
+
+The app's persisted `QvpReaderSettings.pageAppearance` is the single source for the QVP page palette: `auto`, `light`, `dark` or `paper`. The reader derives the page paper and ink from this value and passes both to `QvpPageView`; passage previews use the same ink. App-wide Material theme remains independently selectable. The next ornament integration must map this same setting to `QvpDressSpec.dark` and any QVO palette options rather than introducing a second theme state.

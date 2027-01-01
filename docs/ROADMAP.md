@@ -52,3 +52,7 @@
 - [ ] Six-platform builds and runtime tests.
 - [ ] Performance, accessibility, RTL and data-integrity review.
 - [ ] Provenance, licensing and authorised Mushaf verification.
+
+- [x] Replace duplicate plain-text ayah previews with QVP passage rendering in both word and ayah detail sheets; retain copy/save text data without rendering a second ayah text block.
+- [x] Add one persisted QVP page appearance setting (automatic, light, dark, paper) and apply it to page paper/ink and passage-preview ink.
+- [ ] Load and validate the edition-matched QVO ornament set, apply it before page display, and synchronize its dark palette with the unified page appearance setting.

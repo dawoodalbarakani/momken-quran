@@ -219,6 +219,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       }
     }
   }
+  Color _readerPageInk(BuildContext context) {
+    final mode = widget.qvpSettings.pageAppearance;
+    if (mode == 'dark') return const Color(0xFFDCE5D8);
+    if (mode == 'light') return const Color(0xFF282D28);
+    if (mode == 'paper') return const Color(0xFF4A3828);
+    return Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFDCE5D8)
+        : const Color(0xFF3A4B3A);
+  }
+
   void _applyQvpZoomMode() {
     final mode = switch (widget.qvpSettings.zoomMode) {
       'continuous' => QvpZoomMode.continuous,
@@ -840,9 +850,22 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (mounted && view != null && view.zoom.mode != mode) view.setZoomMode(mode);
     });
     final page = _page;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final paper = isDark ? const Color(0xFF171C18) : const Color(0xFFF7F5F0);
-    final ink = isDark ? const Color(0xFFDCE5D8) : const Color(0xFF3A4B3A);
+    final pageAppearance = widget.qvpSettings.pageAppearance;
+    final isDark = pageAppearance == 'dark' ||
+        (pageAppearance == 'auto' &&
+            Theme.of(context).brightness == Brightness.dark);
+    final paper = switch (pageAppearance) {
+      'dark' => const Color(0xFF171C18),
+      'light' => const Color(0xFFF7F5F0),
+      'paper' => const Color(0xFFF0E4C8),
+      _ => isDark ? const Color(0xFF171C18) : const Color(0xFFF7F5F0),
+    };
+    final ink = switch (pageAppearance) {
+      'dark' => const Color(0xFFDCE5D8),
+      'light' => const Color(0xFF282D28),
+      'paper' => const Color(0xFF4A3828),
+      _ => isDark ? const Color(0xFFDCE5D8) : const Color(0xFF3A4B3A),
+    };
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -1079,13 +1102,30 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
-                    child: SelectableText(
-                      ayahText,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            height: 2.1,
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'معاينة الآية بمحرك QVP',
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_engine != null && _atlas != null)
+                          ReaderAyahPassagePreview(
+                            engine: _engine!,
+                            atlas: _atlas!,
+                            repository: _repository,
+                            currentPage: page,
+                            surah: surah,
+                            ayah: ayah,
+                            ink: _readerPageInk(context),
+                            tajweed: _tajweed,
+                            tajweedEnabled: _tajweedEnabled,
                           ),
+                      ],
                     ),
                   ),
                 ),
@@ -1241,7 +1281,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                             currentPage: page,
                             surah: word.surah,
                             ayah: word.ayah,
-                            ink: Theme.of(context).colorScheme.onSurface,
+                            ink: _readerPageInk(context),
                             tajweed: _tajweed,
                             tajweedEnabled: _tajweedEnabled,
                           ),
@@ -1266,11 +1306,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ayahText,
                     successMessage: 'تم نسخ الآية',
                   )),
-                ),
-                SelectableText(
-                  ayahText,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(height: 2.1),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(

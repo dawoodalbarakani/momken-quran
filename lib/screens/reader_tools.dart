@@ -53,6 +53,12 @@ class ReaderSettingsScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final resolvedMode = isDark ? 'الوضع الداكن' : 'الوضع الفاتح';
+    final pageAppearanceLabel = switch (qvpSettings.pageAppearance) {
+      'light' => 'فاتح',
+      'dark' => 'داكن',
+      'paper' => 'ورقي',
+      _ => 'تلقائي حسب سمة التطبيق',
+    };
     void updateQvp(QvpReaderSettings next) => onQvpSettingsChanged?.call(next);
     Widget qvpSlider({
       required String title, required String description, required double value,
@@ -172,7 +178,7 @@ class ReaderSettingsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'يتبع سمة التطبيق تلقائيًا',
+                          'مظهر المحرك: $pageAppearanceLabel',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 6),

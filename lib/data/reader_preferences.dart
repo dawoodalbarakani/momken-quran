@@ -10,15 +10,16 @@ class QvpReaderSettings {
     this.fillHeight = true, this.surahHeaderFrames = true, this.panZoomEnabled = true,
     this.maxZoom = 12, this.hitMaxDistance = 6, this.paperShadow = false,
     this.zoomMode = 'stepped', this.tajweedEnabled = true,
+    this.pageAppearance = 'auto',
   });
   final double lineSpacing, padSide, maxAspectSlack, maxZoom, hitMaxDistance;
   final bool fillHeight, surahHeaderFrames, panZoomEnabled, paperShadow, tajweedEnabled;
-  final String zoomMode;
+  final String zoomMode, pageAppearance;
   QvpReaderSettings copyWith({
     double? lineSpacing, double? padSide, double? maxAspectSlack,
     bool? fillHeight, bool? surahHeaderFrames, bool? panZoomEnabled,
     double? maxZoom, double? hitMaxDistance, bool? paperShadow,
-    String? zoomMode, bool? tajweedEnabled,
+    String? zoomMode, bool? tajweedEnabled, String? pageAppearance,
   }) => QvpReaderSettings(
     lineSpacing: lineSpacing ?? this.lineSpacing, padSide: padSide ?? this.padSide,
     maxAspectSlack: maxAspectSlack ?? this.maxAspectSlack, fillHeight: fillHeight ?? this.fillHeight,
@@ -26,12 +27,14 @@ class QvpReaderSettings {
     panZoomEnabled: panZoomEnabled ?? this.panZoomEnabled, maxZoom: maxZoom ?? this.maxZoom,
     hitMaxDistance: hitMaxDistance ?? this.hitMaxDistance, paperShadow: paperShadow ?? this.paperShadow,
     zoomMode: zoomMode ?? this.zoomMode, tajweedEnabled: tajweedEnabled ?? this.tajweedEnabled,
+    pageAppearance: pageAppearance ?? this.pageAppearance,
   );
   Map<String, Object> toMap() => {
     'lineSpacing': lineSpacing, 'padSide': padSide, 'maxAspectSlack': maxAspectSlack,
     'fillHeight': fillHeight, 'surahHeaderFrames': surahHeaderFrames,
     'panZoomEnabled': panZoomEnabled, 'maxZoom': maxZoom, 'hitMaxDistance': hitMaxDistance,
     'paperShadow': paperShadow, 'zoomMode': zoomMode, 'tajweedEnabled': tajweedEnabled,
+    'pageAppearance': pageAppearance,
   };
   factory QvpReaderSettings.fromMap(Map<String, Object?> map) {
     double number(String key, double fallback, double min, double max) {
@@ -49,6 +52,10 @@ class QvpReaderSettings {
       hitMaxDistance: number('hitMaxDistance', 6, 0, 12), paperShadow: flag('paperShadow', false),
       zoomMode: mode is String && const {'stepped', 'continuous', 'magnify'}.contains(mode) ? mode : 'stepped',
       tajweedEnabled: flag('tajweedEnabled', true),
+      pageAppearance: map['pageAppearance'] is String &&
+              const {'auto', 'light', 'dark', 'paper'}.contains(map['pageAppearance'])
+          ? map['pageAppearance'] as String
+          : 'auto',
     );
   }
 }

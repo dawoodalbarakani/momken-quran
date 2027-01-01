@@ -16,8 +16,10 @@ void main() {
         paperShadow: true,
         zoomMode: 'magnify',
         tajweedEnabled: false,
+        pageAppearance: 'paper',
       );
       expect(QvpReaderSettings.fromMap(settings.toMap()).toMap(), settings.toMap());
+      expect(QvpReaderSettings.fromMap(settings.toMap()).pageAppearance, 'paper');
     });
 
     test('clamps numeric settings to supported ranges', () {
@@ -38,6 +40,11 @@ void main() {
     test('keeps zero hit distance as QVP unlimited mode', () {
       final settings = QvpReaderSettings.fromMap({'hitMaxDistance': 0});
       expect(settings.hitMaxDistance, 0);
+    });
+
+    test('falls back to automatic page appearance for an unknown mode', () {
+      final settings = QvpReaderSettings.fromMap({'pageAppearance': 'sepia'});
+      expect(settings.pageAppearance, 'auto');
     });
 
     test('falls back to stepped zoom for an unknown mode', () {
