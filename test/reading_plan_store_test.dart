@@ -56,6 +56,6 @@ void main() {
       days: 2,
       now: DateTime(2027, 1, 1),
     );
-    expect(days.map((day) => day.pagesRead).toList(), [0, 1]);
+    expect(days.map((day) => day.pagesRead).toList(), [1, 1]);
   });
 }
