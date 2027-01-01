@@ -18,6 +18,20 @@ void main() {
     );
     expect(find.byKey(const ValueKey('reader-page-header')), findsOneWidget);
     expect(find.byKey(const ValueKey('reader-page-footer')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('reader-top-controls')),
+        matching: find.byKey(const ValueKey('reader-page-header')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('reader-bottom-controls')),
+        matching: find.byKey(const ValueKey('reader-page-footer')),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tapAt(const Offset(180, 350));
     await tester.pump(const Duration(milliseconds: 200));
