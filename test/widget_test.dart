@@ -347,7 +347,12 @@ void main() {
     ));
 
     final action = find.byKey(const ValueKey('qvp-tajweed-legend'));
-    await tester.ensureVisible(action);
+    await tester.scrollUntilVisible(
+      action,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(action);
     expect(opened, isTrue);
   });

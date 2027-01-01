@@ -10,6 +10,7 @@ import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:momken_quran/screens/reader_audio_sheet.dart';
+import 'package:momken_quran/screens/reader_ayah_passage_preview.dart';
 import 'package:momken_quran/screens/reader_copy_actions.dart';
 import 'package:momken_quran/screens/reader_khatma_screen.dart';
 import 'package:momken_quran/theme/momken_quran_theme.dart';
@@ -324,6 +325,81 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   }
 
 
+  Future<void> _showTajweedLegend() async {
+    final scheme = _tajweed;
+    if (scheme == null) {
+      _showMessage('تعذر تحميل دليل ألوان التجويد حاليًا');
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * .78,
+            ),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              shrinkWrap: true,
+              children: [
+                Text(
+                  'دليل ألوان التجويد',
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  scheme.name['ar'] ?? scheme.scheme,
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                for (final entry in scheme.legend)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: QvpColor.toColor(entry.color),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Theme.of(sheetContext).colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ),
+                    title: Text(entry.label['ar'] ?? 'حكم تجويدي'),
+                    subtitle: Text(
+                      entry.classes
+                          .where((index) => index >= 0 && index < scheme.classes.length)
+                          .map((index) =>
+                              scheme.classes[index].label['ar'] ??
+                              scheme.classes[index].id)
+                          .join('، '),
+                    ),
+                  ),
+                const Divider(),
+                Text(
+                  'تلوين الحروف داخل صفحة المصحف يتطلب طبقة QVL المطابقة للصفحة. '
+                  'يعرض هذا الدليل ألوان النسخة المعتمدة حتى عند عدم توفر تلك الطبقة.',
+                  style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openSettings() async {
     _revealControls();
     await Navigator.of(context).push<void>(
@@ -339,6 +415,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           onDimChanged: widget.onDimChanged,
           qvpSettings: widget.qvpSettings,
           onQvpSettingsChanged: widget.onQvpSettingsChanged,
+          onShowTajweedLegend: _showTajweedLegend,
         ),
       ),
     );
@@ -1138,6 +1215,36 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                if (_engine != null && _atlas != null)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'معاينة الآية بمحرك QVP',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          ReaderAyahPassagePreview(
+                            engine: _engine!,
+                            atlas: _atlas!,
+                            repository: _repository,
+                            currentPage: page,
+                            surah: word.surah,
+                            ayah: word.ayah,
+                            ink: Theme.of(context).colorScheme.onSurface,
+                            tajweed: _tajweed,
+                            tajweedEnabled: _tajweedEnabled,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   'الآية كاملة',
