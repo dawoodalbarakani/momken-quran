@@ -274,10 +274,11 @@ void main() {
       expect(find.text('الجزء ١'), findsOneWidget);
       expect(find.text('ربع الحزب ١'), findsOneWidget);
       final footer = tester.getRect(find.byKey(const ValueKey('reader-footer-content')));
+      final pageMidpoint = tester.view.logicalSize.width / 2;
       if (pageNumber.isOdd) {
-        expect(footer.center.dx, greaterThan(200));
+        expect(footer.center.dx, greaterThan(pageMidpoint));
       } else {
-        expect(footer.center.dx, lessThan(200));
+        expect(footer.center.dx, lessThan(pageMidpoint));
       }
     }
   });
