@@ -92,7 +92,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
