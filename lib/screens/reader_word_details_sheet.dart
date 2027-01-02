@@ -219,7 +219,6 @@ class _WordPreviewCard extends StatelessWidget {
           ],
         ),
       );
-  }
 }
 
 class _LexicalCard extends StatelessWidget {
