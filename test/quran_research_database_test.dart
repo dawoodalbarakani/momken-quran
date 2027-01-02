@@ -5,6 +5,7 @@ import 'package:momken_quran/data/quran_research_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
   late QuranResearchDatabase research;
 
