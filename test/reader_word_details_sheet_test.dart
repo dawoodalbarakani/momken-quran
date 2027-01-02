@@ -89,4 +89,35 @@ void main() {
     expect(searchedWord, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('lexical detail chips open the shared record detail model', (tester) async {
+    ReaderDatabaseRecord? selectedRecord;
+    await tester.pumpWidget(MaterialApp(
+      theme: MomkenQuranTheme.light(),
+      home: Scaffold(
+        body: ReaderWordDetailsSheet(
+          wordText: 'بِسْمِ',
+          surahName: 'الفاتحة',
+          ayahNumber: 1,
+          wordNumber: 1,
+          lexicalDetails: const ReaderWordLexicalDetails(
+            lemma: 'اسم',
+            root: 'س م و',
+            stem: 'سْمِ',
+          ),
+          onClose: () {},
+          onCopyWord: () {},
+          onCopyAyah: () {},
+          onSearchWord: () {},
+          onShowDatabaseRecord: (record) => selectedRecord = record,
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('الأصل'));
+    expect(selectedRecord?.title, 'الأصل');
+    expect(selectedRecord?.fields.single.value, 'اسم');
+    expect(selectedRecord?.source, 'word-lemma.db');
+    expect(tester.takeException(), isNull);
+  });
 }
