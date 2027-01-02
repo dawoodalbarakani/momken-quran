@@ -78,15 +78,46 @@ jobs:
       - name: Verify Debug and Release signing certificates match
         shell: bash
         run: |
+          set -euo pipefail
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -n "$APKSIGNER"
+          if [[ -z "$APKSIGNER" ]]; then
+            echo "::error::Android apksigner was not found."
+            exit 1
+          fi
           RELEASE_APK="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
           DEBUG_APK="build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk"
-          RELEASE_CERT="$("$APKSIGNER" verify --print-certs "$RELEASE_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-          DEBUG_CERT="$("$APKSIGNER" verify --print-certs "$DEBUG_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-          test -n "$RELEASE_CERT" && test -n "$DEBUG_CERT"
-          if [ "$RELEASE_CERT" != "$DEBUG_CERT" ]; then
+          for APK in "$RELEASE_APK" "$DEBUG_APK"; do
+            if [[ ! -s "$APK" ]]; then
+              echo "::error::Expected APK is missing or empty: $APK"
+              exit 1
+            fi
+          done
+          if ! RELEASE_OUTPUT="$("$APKSIGNER" verify --print-certs "$RELEASE_APK" 2>&1)"; then
+            echo "::error::Release APK signature verification failed."
+            printf '%s\\n' "$RELEASE_OUTPUT"
+            exit 1
+          fi
+          if ! DEBUG_OUTPUT="$("$APKSIGNER" verify --print-certs "$DEBUG_APK" 2>&1)"; then
+            echo "::error::Debug APK signature verification failed."
+            printf '%s\\n' "$DEBUG_OUTPUT"
+            exit 1
+          fi
+          RELEASE_CERT="$(printf '%s\\n' "$RELEASE_OUTPUT" | awk '/certificate SHA-256 digest:/ {print $NF; exit}' | tr -d '\\r')"
+          DEBUG_CERT="$(printf '%s\\n' "$DEBUG_OUTPUT" | awk '/certificate SHA-256 digest:/ {print $NF; exit}' | tr -d '\\r')"
+          if [[ ! "$RELEASE_CERT" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::Could not extract a valid SHA-256 signing certificate digest from Release APK."
+            printf '%s\\n' "$RELEASE_OUTPUT"
+            exit 1
+          fi
+          if [[ ! "$DEBUG_CERT" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::Could not extract a valid SHA-256 signing certificate digest from Debug APK."
+            printf '%s\\n' "$DEBUG_OUTPUT"
+            exit 1
+          fi
+          if [[ "${RELEASE_CERT,,}" != "${DEBUG_CERT,,}" ]]; then
             echo "::error::Debug and Release APK signing certificates differ."
+            echo "Release certificate: $RELEASE_CERT"
+            echo "Debug certificate:   $DEBUG_CERT"
             exit 1
           fi
           echo "Debug and Release use the same signing certificate: $RELEASE_CERT"
