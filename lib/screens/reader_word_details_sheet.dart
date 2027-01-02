@@ -49,6 +49,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
     this.lexicalDetails,
     this.selectedLetterDetails,
     this.ayahPreview,
+    this.researchPreview,
     this.onSearchRoot,
   });
 
@@ -64,6 +65,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
   final ReaderWordLexicalDetails? lexicalDetails;
   final String? selectedLetterDetails;
   final Widget? ayahPreview;
+  final Widget? researchPreview;
   final VoidCallback? onSearchRoot;
 
   static String _arabicNumber(int value) {
