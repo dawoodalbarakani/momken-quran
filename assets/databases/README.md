@@ -1,6 +1,6 @@
 # Quran research databases
 
-This directory is reserved for the nine SQLite research databases that were structurally audited. See [SOURCE-REGISTRY.md](./SOURCE-REGISTRY.md) for schemas, row counts, provenance candidates, data-quality findings and per-resource licensing status.
+This directory is reserved for the nine SQLite research databases that were structurally audited. See [SOURCE-REGISTRY.md](./SOURCE-REGISTRY.md) for local schemas and counts, current QUL catalogue checksums, provenance gaps, licence conflicts and release gates.
 
 Expected filenames:
 
@@ -16,8 +16,8 @@ Expected filenames:
 
 ## Redistribution status
 
-The local files are **not yet cleared for inclusion in the app or APK**. QUL assigns licences per resource; the QUL software repository's MIT licence does not automatically cover its datasets. Some catalogue resources are marked “Licence not yet confirmed”, and the local files' exact versions/checksums have not yet been matched to current catalogue exports.
+**Do not bundle these local files in the app or Android APK yet.** Current QUL resource pages contain unresolved or conflicting licence information, and the local binaries have not been matched by checksum to the current published downloads. QUL's software repository licence does not automatically cover its datasets.
 
-Do not add these databases to Flutter's bundled assets, release archives or APK until the relevant licence, corpus terms, attribution and exact file provenance have been verified and recorded in [SOURCE-REGISTRY.md](./SOURCE-REGISTRY.md).
+Before integration, verify each file's exact upstream version and checksum, confirm its applicable licence/corpus terms, and record the required attribution and permission for APK redistribution. The full evidence and checks are in [SOURCE-REGISTRY.md](./SOURCE-REGISTRY.md).
 
-Keep original database content and filenames unchanged. Quran text and rendering remain the responsibility of the pinned QVP/Quran Engine; these research databases must not be used to synthesize or silently modify Quran text.
+Keep original database content and filenames unchanged. QVP/Quran Engine remains authoritative for Quran text and rendering; these research databases must not synthesize or silently modify Quran text.
