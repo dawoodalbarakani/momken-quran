@@ -27,6 +27,8 @@
 - Local khatma plans support 30, 45 and 60 days; unique pages opened during the plan contribute to completion progress.
 - Daily reading history records unique opened pages per calendar day and displays the latest seven days on the khatma screen; these are open events, not proof of full-page reading.
 - Word, ayah and exact-letter bottom sheets for QVP hit-test results.
+- Nine bundled offline SQLite research databases: word lemma/root/stem, ayah lemma/root/stem, similar ayahs, themes and topics. The read-only data repository installs database copies into app-private storage on demand and refreshes them when bundled asset hashes change.
+- Long-press word details now resolve the exact word location to verified lemma, root and stem records; the same sheet surfaces ayah morphology, similar-ayah matches, thematic ranges and topic classifications. QVP remains the only source for Quran text and rendering.
 - Quran Engine memorisation mode: hide or block the selected ayah or the full page, reveal the next masked word, hide the previous word again, and clear the mask.
 - Progressive page recall: the engine dims the page and reveals a configurable two-word window, with a slider to move through the reveal steps.
 - Initial online surah playback through `just_audio 0.10.6` and the official MP3Quran v4 API, using a Hafs an Asim murattal recording; playback state, buffering, seeking and API errors are surfaced in an Arabic RTL bottom sheet.
@@ -47,6 +49,10 @@ The 1.0.1 pub package ships its matching JS and WASM assets. CI and Docker verif
 Native page data is pinned to the GitHub release `data-v1.1.0`, asset `quran-engine-pages-hafs-kfgqpc-1441.tar.gz` (54,040,091 bytes; SHA-256 `dd3a2aabd2b5396257ae7bc8992a5d1db02ffebd83c7a862b6adfe940c4556e3`). The app validates the archive and every file listed in `VERSION.json`, stages extraction, and only then activates the local pack. First run requires a connection and temporary storage; later launches use local files.
 
 `quran_text: ^0.1.0` supplies bundled Hafs text for local ayah lookup and search on native platforms. The native Dar al-Maʿrifa QTD scheme is prepared at build time from the pinned Quran.ws npm package and verified before loading. The pinned native `data-v1.1.0` archive contains 604 QVL layers and the redistributable QVO ornament set plus Hafs 1441 opening frames. Native installation verifies every file digest, and the reader attaches each matching page layer before enabling letter-aware features. Web remains on the CDN manifest path and must not be described as having the native full QVL pack unless its manifest declares those assets. Web continues to use the CDN for page data because the full release bundle is Brotli-compressed and not directly decodable by browser APIs.
+
+## Quran research data
+
+The nine SQLite files under `assets/databases/` are bundled for offline lookup. Their local provenance and licensing discrepancies remain documented in `assets/databases/SOURCE-REGISTRY.md`; integration was explicitly authorized by the owner while licensing review is deferred. The app opens these files read-only and does not alter their source records.
 
 ## Text integrity and interpretation
 - Never synthesize, normalize, silently correct or retype Quranic text.
