@@ -3,6 +3,11 @@ import 'package:momken_quran/data/reader_preferences.dart';
 
 void main() {
   group('QvpReaderSettings', () {
+    test('enables original surah-name ornaments by default', () {
+      expect(const QvpReaderSettings().surahHeaderFrames, isTrue);
+      expect(QvpReaderSettings.fromMap({}).surahHeaderFrames, isTrue);
+    });
+
     test('round-trips every persisted QVP setting', () {
       const settings = QvpReaderSettings(
         lineSpacing: 1.3,
