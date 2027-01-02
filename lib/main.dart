@@ -179,7 +179,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   QvpPage? _page;
   QvpTajweed? _tajweed;
   QvpOrnaments? _ornaments;
-  bool? _lastDressDark;
   Object? _error;
 
   bool _initializing = true;
@@ -230,22 +229,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     final mode = widget.qvpSettings.pageAppearance;
     return mode == 'dark' ||
         (mode == 'auto' && Theme.of(context).brightness == Brightness.dark);
-  }
-
-  void _dressPage(QvpPage page, {required bool dark, QvpOrnaments? set}) {
-    final ornaments = set ?? _ornaments;
-    if (ornaments == null || page.isDisposed) return;
-    try {
-      final info = page.dress(
-        ornaments,
-        QvpDressSpec(style: QvpDataRepository.mushaf, dark: dark),
-      );
-      if (info == null) {
-        debugPrint('QVP ornaments do not match page ${page.page}.');
-      }
-    } catch (error) {
-      debugPrint('Could not dress QVP page ${page.page}: $error');
-    }
   }
 
   Color _readerPageInk(BuildContext context) {
@@ -789,9 +772,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (_tajweedEnabled && page.hasLetters() && tajweed != null) {
         _tajweedHandle = page.styleTajweed(tajweed);
       }
-      final pageDark = _isPageDark(context);
-      if (ornaments != null) _dressPage(page, dark: pageDark, set: ornaments);
-      _lastDressDark = pageDark;
       final metadata = _metadataFor(page, atlas);
       if (!mounted) {
         page.dispose();
@@ -856,7 +836,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (_tajweedEnabled && scheme != null && next.hasLetters()) {
         _tajweedHandle = next.styleTajweed(scheme);
       }
-      _dressPage(next, dark: _isPageDark(context));
       if (!mounted) {
         next.dispose();
         return;
@@ -936,13 +915,6 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     });
     final page = _page;
     final pageAppearance = widget.qvpSettings.pageAppearance;
-    final isDark = _isPageDark(context);
-    if (_lastDressDark != isDark) {
-      _lastDressDark = isDark;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _page != null) _dressPage(_page!, dark: isDark);
-      });
-    }
     final paper = switch (pageAppearance) {
       'dark' => MomkenQuranTheme.darkGreen,
       'light' => MomkenQuranTheme.parchment,
