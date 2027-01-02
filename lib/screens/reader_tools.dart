@@ -369,8 +369,8 @@ class ReaderSettingsScreen extends StatelessWidget {
 
                 SwitchListTile.adaptive(
                   key: const ValueKey('qvp-surah-frames'),
-                  title: const Text('إطارات أسماء السور الأصلية'),
-                  subtitle: const Text('إظهار الإطارات المضمنة في بيانات الصفحة المطبوعة'),
+                  title: const Text('زخارف أسماء السور الأصلية'),
+                  subtitle: const Text('إظهار الزخارف المضمنة في بيانات صفحات المصحف'),
                   value: qvpSettings.surahHeaderFrames,
                   onChanged: onQvpSettingsChanged == null ? null : (value) => updateQvp(qvpSettings.copyWith(surahHeaderFrames: value)),
                 ),
