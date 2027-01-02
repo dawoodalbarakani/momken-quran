@@ -113,7 +113,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
                       tooltip: 'إغلاق',
                       onPressed: onClose,
                       icon: const Icon(Icons.close_rounded),
-                      color: MomkenQuranTheme.forest,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     const Spacer(),
                     Flexible(
@@ -124,7 +124,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.headlineMedium?.copyWith(
-                          color: MomkenQuranTheme.ink,
+                          color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
                           height: 1.5,
                         ),
@@ -139,7 +139,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
                     'سورة $surahName  •  الآية ${_arabicNumber(ayahNumber)}  •  الكلمة ${_arabicNumber(wordNumber)}',
                     textAlign: TextAlign.end,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: MomkenQuranTheme.mutedInk,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -248,7 +248,7 @@ class _LexicalCard extends StatelessWidget {
       if (details.stem?.trim().isNotEmpty ?? false) ('الصيغة الصرفية', details.stem!, 'word-stem.db'),
       if (details.origin?.trim().isNotEmpty ?? false) ('المصدر', details.origin!, 'بيانات إضافية'),
       if (details.partOfSpeech?.trim().isNotEmpty ?? false)
-        ('النوع', details.partOfSpeech!),
+        ('النوع', details.partOfSpeech!, 'word morphology')
     ];
 
     return _InfoCard(
@@ -400,7 +400,7 @@ class _CopyActionButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(64),
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-          foregroundColor: MomkenQuranTheme.ink,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
