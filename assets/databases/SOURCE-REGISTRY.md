@@ -20,7 +20,7 @@ All nine local SQLite files passed `PRAGMA integrity_check` with result `ok`. Th
 
 ## Current catalogue evidence and file matching
 
-QUL documents a public catalogue JSON/manifest with per-file MD5, byte size, update time, download URL, schema and licence. Its API documentation says consumers should verify downloaded files against the catalogue MD5. The catalogue endpoints could not be retrieved in this audit, so no local MD5 or SHA-256 comparison is claimed.
+QUL documents a public catalogue JSON/manifest with per-file MD5, byte size, update time, download URL, schema and licence. Its API documentation says consumers should verify downloaded files against the catalogue MD5. The catalogue JSON endpoints returned HTTP 403 from the authorized Development host. Local MD5 and SHA-256 values were computed on 2027-01-02 and are recorded in the checksum section below; comparison is therefore limited to published resource-page MD5 values.
 
 Published catalogue metadata visible on the resource pages includes:
 
@@ -38,21 +38,21 @@ Published catalogue metadata visible on the resource pages includes:
 
 The significant size differences are evidence that the local files are not demonstrated to be byte-identical to the currently advertised downloads. They may be older exports or transformed files; provenance remains unverified. Do not replace or modify them on this assumption.
 
-## Licensing status — conservative interpretation
+## Licensing status — unresolved; integration authorized by owner
 
 QUL states that every resource has its own licence and that resources marked “Licence not yet confirmed” are not cleared for production use. The QUL software repository's MIT licence covers the software, not automatically the datasets.
 
-The resource pages and their tab-specific views have returned inconsistent licence labels during this review. Until QUL resolves those discrepancies in writing or through a stable catalogue record, the local files remain **not cleared for redistribution in the Android APK**.
+The resource pages and their tab-specific views have returned inconsistent licence labels during this review. The owner explicitly instructed that the nine databases be integrated into the Android APK now and that licensing be resolved later. Accordingly, the app bundles them under that product decision; this does not resolve or certify the legal licence position. Keep the issue visible for a later licensing review.
 
 | Resource family | Evidence seen | Current decision |
 |---|---|---|
-| Ayah Lemma / Root / Stem | Resource pages show “Licence not yet confirmed”. | Hold. |
-| Word Lemma | Main resource listing shows “Licence not yet confirmed”; some morphology docs/tab views have shown “GNU GPL + Corpus terms”. | Conflicting evidence; hold pending confirmation of exact file and applicable corpus terms. |
-| Word Root | Main page has not consistently exposed a licence; docs view shows “GNU GPL + Corpus terms”, while licence view says copyright information is unavailable. | Conflicting evidence; hold. |
-| Word Stem | Main page shows “Licence not yet confirmed”; docs view has shown “GNU GPL + Corpus terms”. | Conflicting evidence; hold. |
-| Ayah Theme | Licence page says QUL does not have copyright information for the resource. | Hold. |
-| Similar Ayah | Resource page shows “Licence not yet confirmed”. | Hold. |
-| Ayah Topics | Docs tab has shown CC BY 4.0, while the main resource page and licence view have shown “Licence not yet confirmed” / no copyright information. | Conflicting evidence; hold. |
+| Ayah Lemma / Root / Stem | Resource pages show “Licence not yet confirmed”. | Bundled by owner direction; licensing follow-up pending. |
+| Word Lemma | Main resource listing shows “Licence not yet confirmed”; some morphology docs/tab views have shown “GNU GPL + Corpus terms”. | Bundled by owner direction; conflicting licence evidence remains open. |
+| Word Root | Main page has not consistently exposed a licence; docs view shows “GNU GPL + Corpus terms”, while licence view says copyright information is unavailable. | Bundled by owner direction; conflicting licence evidence remains open. |
+| Word Stem | Main page shows “Licence not yet confirmed”; docs view has shown “GNU GPL + Corpus terms”. | Bundled by owner direction; conflicting licence evidence remains open. |
+| Ayah Theme | Licence page says QUL does not have copyright information for the resource. | Bundled by owner direction; licensing follow-up pending. |
+| Similar Ayah | Resource page shows “Licence not yet confirmed”. | Bundled by owner direction; licensing follow-up pending. |
+| Ayah Topics | Docs tab has shown CC BY 4.0, while the main resource page and licence view have shown “Licence not yet confirmed” / no copyright information. | Bundled by owner direction; conflicting licence evidence remains open. |
 
 Relevant QUL references:
 - [Resource catalogue](https://qul.tarteel.ai/resources)
@@ -69,7 +69,7 @@ Relevant QUL references:
 - The local similar-ayah database has four records with `coverage > 100`. Do not show these as ordinary percentages or silently rewrite source data; investigate the source semantics first.
 - QVP/Quran Engine remains authoritative for Quran text and rendering. Never synthesize, normalize, replace or silently correct Quranic text using these research datasets.
 
-## Required gates before production integration
+## Follow-up gates for the deferred licensing review
 
 For every local file:
 1. Obtain the exact upstream resource release and download URL.
@@ -78,7 +78,7 @@ For every local file:
 4. Confirm redistribution in a public Android APK and commercial use are permitted.
 5. Preserve the original binary unchanged. If transformation is allowed, keep derived indexes separate and document the transformation.
 
-Until all gates are satisfied, these files are audit inputs only. Do not add them to Flutter assets, release archives or APK build steps.
+The owner has authorized APK bundling before these follow-up gates are complete. Do not interpret that authorization as evidence that the rights have been confirmed. Revisit the exact release provenance, licence, attribution and commercial redistribution terms in a dedicated follow-up.
 
 
 ## Local binary checksums — 2027-01-02
@@ -100,3 +100,18 @@ The previously audited files were still present on the authorized Development ho
 None of the eight local MD5 values for resources with a published SQLite MD5 matches the published value shown above. For Similar Ayah, the currently visible published checksum is for JSON and is not comparable to the local SQLite file. This confirms that the local binaries are not byte-identical to the currently advertised SQLite releases for those eight resources; it does not identify their original release or provenance.
 
 **Decision unchanged:** all nine files remain excluded from APK redistribution pending exact provenance and licence clearance. The checksums are fingerprints only; they do not establish copyright ownership or permission.
+
+
+## Application integration — 2027-01-02
+
+All nine existing SQLite binaries are now declared as explicit Flutter assets in `pubspec.yaml`. `QuranResearchDatabase` copies each database to the app-private support directory on demand, checks the bundled SHA-256 to refresh stale local copies, and opens the files read-only.
+
+Connected application capabilities:
+- Word long-press lookup: lemma, triliteral root and stem from the three word databases.
+- Ayah morphology: lemma/root/stem text from the three ayah databases.
+- Similar-ayah matches, ayah themes and topic classifications from the remaining three databases.
+- Topic labels use the Arabic name when present and the existing English name as fallback; no Arabic translations are invented.
+- Similar-ayah coverage values above 100 are not presented as percentages.
+- QVP/Quran Engine remains authoritative for Quran text and rendering. Research data is supplementary only.
+
+The database repository is lazy-loaded and does not introduce a runtime network dependency on QUL.
