@@ -174,7 +174,7 @@ class QuranResearchDatabase {
     } on FormatException {
       // Some exports store a delimited list instead of JSON.
     }
-    return RegExp('(^|[^0-9])${RegExp.escape(key)}([^0-9]|$)').hasMatch(raw);
+    return RegExp('(^|[^0-9])${RegExp.escape(key)}([^0-9]|\$)').hasMatch(raw);
   }
 
   String _verseKey(int surah, int ayah) {
