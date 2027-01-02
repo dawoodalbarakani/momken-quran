@@ -136,7 +136,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 if (hasLexicalDetails)
-                  _LexicalCard(details: details!)
+                  _LexicalCard(details: details)
                 else
                   _WordPreviewCard(wordCrop: wordCrop, wordText: wordText),
                 if (selectedLetterDetails != null &&
@@ -329,7 +329,7 @@ class _LexicalCard extends StatelessWidget {
 }
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({super.key, required this.child});
+  const _InfoCard({required this.child});
   final Widget child;
 
   @override
