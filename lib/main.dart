@@ -14,6 +14,7 @@ import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:momken_quran/screens/reader_audio_sheet.dart';
 import 'package:momken_quran/screens/reader_ayah_passage_preview.dart';
 import 'package:momken_quran/screens/reader_word_details_sheet.dart';
+import 'package:momken_quran/screens/reader_database_record_sheet.dart';
 import 'package:momken_quran/screens/reader_khatma_screen.dart';
 import 'package:momken_quran/theme/momken_quran_theme.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
@@ -1153,7 +1154,31 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       ),
     );
     final ayahText = await quranAyahText(surah, ayah) ?? page.text('$surah:$ayah');
-    if (!context.mounted) return;
+    ResearchAyahMorphology? ayahMorphology;
+    List<SimilarAyahMatch> similarAyahs = const [];
+    List<AyahThemeRecord> ayahThemes = const [];
+    List<QuranTopicRecord> ayahTopics = const [];
+    try {
+      ayahMorphology = await _researchDatabase.lookupAyahMorphology(surah, ayah);
+    } catch (error) {
+      debugPrint('Ayah morphology lookup unavailable: $error');
+    }
+    try {
+      similarAyahs = await _researchDatabase.findSimilarAyahs(surah, ayah);
+    } catch (error) {
+      debugPrint('Similar ayah lookup unavailable: $error');
+    }
+    try {
+      ayahThemes = await _researchDatabase.findThemesForAyah(surah, ayah);
+    } catch (error) {
+      debugPrint('Ayah theme lookup unavailable: $error');
+    }
+    try {
+      ayahTopics = await _researchDatabase.findTopicsForAyah(surah, ayah);
+    } catch (error) {
+      debugPrint('Ayah topic lookup unavailable: $error');
+    }
+    if (!mounted || !identical(_page, page) || !context.mounted) return;
     final surahName = _atlas?.surah(surah)?.arabic ?? 'السورة $surah';
     await showModalBottomSheet<void>(
       context: context,
@@ -1219,6 +1244,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ),
                   ),
                 ),
+                if (_buildResearchPreview(
+                  ayahMorphology: ayahMorphology,
+                  similarAyahs: similarAyahs,
+                  themes: ayahThemes,
+                  topics: ayahTopics,
+                ) case final researchPreview?) ...[
+                  const SizedBox(height: 14),
+                  researchPreview,
+                ],
                 const SizedBox(height: 14),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -1393,6 +1427,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           Navigator.of(sheetContext).pop();
           unawaited(_openSearch());
         },
+        onShowDatabaseRecord: (record) => unawaited(_showResearchRecord(record)),
         ayahPreview: _engine != null && _atlas != null
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1424,6 +1459,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  Future<void> _showResearchRecord(ReaderDatabaseRecord record) =>
+      ReaderDatabaseRecordSheet.show(context, record: record);
+
   Widget? _buildResearchPreview({
     required ResearchAyahMorphology? ayahMorphology,
     required List<SimilarAyahMatch> similarAyahs,
@@ -1433,40 +1471,156 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     final hasMorphology = ayahMorphology != null &&
         [ayahMorphology.lemmas, ayahMorphology.roots, ayahMorphology.stems]
             .any((value) => value != null && value.trim().isNotEmpty);
-    if (!hasMorphology && similarAyahs.isEmpty && themes.isEmpty && topics.isEmpty) return null;
+    if (!hasMorphology && similarAyahs.isEmpty && themes.isEmpty && topics.isEmpty) {
+      return null;
+    }
+
+    final tiles = <Widget>[];
+    if (ayahMorphology?.lemmas?.trim().isNotEmpty ?? false) {
+      tiles.add(_researchRecordTile(
+        title: 'الأصل',
+        subtitle: ayahMorphology!.lemmas!,
+        record: ReaderDatabaseRecord(
+          category: 'تحليل الآية',
+          title: 'الأصل',
+          subtitle: 'بيانات الآية ${_arabicNumber(_selectedAyah ?? 0)}',
+          fields: [ReaderDatabaseRecordField(label: 'الأصل', value: ayahMorphology.lemmas!)],
+          source: 'ayah-lemma.db',
+        ),
+      ));
+    }
+    if (ayahMorphology?.roots?.trim().isNotEmpty ?? false) {
+      tiles.add(_researchRecordTile(
+        title: 'الجذر',
+        subtitle: ayahMorphology!.roots!,
+        record: ReaderDatabaseRecord(
+          category: 'تحليل الآية',
+          title: 'الجذر',
+          fields: [ReaderDatabaseRecordField(label: 'الجذور', value: ayahMorphology.roots!)],
+          source: 'ayah-root.db',
+        ),
+      ));
+    }
+    if (ayahMorphology?.stems?.trim().isNotEmpty ?? false) {
+      tiles.add(_researchRecordTile(
+        title: 'الصيغة الصرفية',
+        subtitle: ayahMorphology!.stems!,
+        record: ReaderDatabaseRecord(
+          category: 'تحليل الآية',
+          title: 'الصيغة الصرفية',
+          fields: [ReaderDatabaseRecordField(label: 'الصيغ الصرفية', value: ayahMorphology.stems!)],
+          source: 'ayah-stem.db',
+        ),
+      ));
+    }
+
+    for (final theme in themes) {
+      tiles.add(_researchRecordTile(
+        title: theme.theme,
+        subtitle: 'السورة ${_arabicNumber(theme.surahNumber)} • الآيات ${_arabicNumber(theme.ayahFrom)}–${_arabicNumber(theme.ayahTo)}',
+        record: ReaderDatabaseRecord(
+          category: 'موضوع قرآني',
+          title: theme.theme,
+          subtitle: 'سجل من قاعدة موضوعات الآيات',
+          fields: [
+            ReaderDatabaseRecordField(label: 'رقم السورة', value: theme.surahNumber.toString()),
+            ReaderDatabaseRecordField(label: 'من الآية', value: theme.ayahFrom.toString()),
+            ReaderDatabaseRecordField(label: 'إلى الآية', value: theme.ayahTo.toString()),
+            ReaderDatabaseRecordField(label: 'عدد الآيات', value: theme.totalAyahs.toString()),
+            if (theme.keywords.trim().isNotEmpty)
+              ReaderDatabaseRecordField(label: 'الكلمات المفتاحية', value: theme.keywords),
+          ],
+          source: 'ayah-themes.db',
+        ),
+      ));
+    }
+
+    for (final topic in topics) {
+      tiles.add(_researchRecordTile(
+        title: topic.arabicName?.isNotEmpty == true ? topic.arabicName! : topic.name,
+        subtitle: topic.description?.isNotEmpty == true ? topic.description! : 'معرّف التصنيف: ${topic.id}',
+        record: ReaderDatabaseRecord(
+          category: 'تصنيف معرفي',
+          title: topic.arabicName?.isNotEmpty == true ? topic.arabicName! : topic.name,
+          description: topic.description,
+          fields: [
+            ReaderDatabaseRecordField(label: 'المعرّف', value: topic.id.toString()),
+            ReaderDatabaseRecordField(label: 'الاسم', value: topic.name),
+            if (topic.arabicName?.isNotEmpty == true)
+              ReaderDatabaseRecordField(label: 'الاسم العربي', value: topic.arabicName!),
+            if (topic.parentId != null)
+              ReaderDatabaseRecordField(label: 'التصنيف الأب', value: topic.parentId.toString()),
+            if (topic.thematicParentId != null)
+              ReaderDatabaseRecordField(label: 'الأب الموضوعي', value: topic.thematicParentId.toString()),
+            if (topic.ontologyParentId != null)
+              ReaderDatabaseRecordField(label: 'الأب الأنطولوجي', value: topic.ontologyParentId.toString()),
+            if (topic.thematic != null)
+              ReaderDatabaseRecordField(label: 'التصنيف الموضوعي', value: topic.thematic.toString()),
+            if (topic.ontology != null)
+              ReaderDatabaseRecordField(label: 'التصنيف الأنطولوجي', value: topic.ontology.toString()),
+            if (topic.relatedTopics?.isNotEmpty == true)
+              ReaderDatabaseRecordField(label: 'موضوعات مرتبطة', value: topic.relatedTopics!),
+            if (topic.wikiLink?.isNotEmpty == true)
+              ReaderDatabaseRecordField(label: 'رابط مرجعي', value: topic.wikiLink!),
+          ],
+          source: 'ayah-topics.db',
+        ),
+      ));
+    }
+
+    for (final match in similarAyahs) {
+      tiles.add(_researchRecordTile(
+        title: 'موضع ${match.matchedVerseKey}',
+        subtitle: 'الكلمات المتطابقة: ${match.matchedWordsCount} • ${match.hasValidPercentage ? 'التغطية ${match.coverage}%' : 'درجة المطابقة ${match.score}'}',
+        record: ReaderDatabaseRecord(
+          category: 'آية متشابهة',
+          title: 'موضع ${match.matchedVerseKey}',
+          subtitle: 'مرجع التشابه للآية ${match.verseKey}',
+          fields: [
+            ReaderDatabaseRecordField(label: 'الآية الأصلية', value: match.verseKey),
+            ReaderDatabaseRecordField(label: 'الآية المشابهة', value: match.matchedVerseKey),
+            ReaderDatabaseRecordField(label: 'عدد الكلمات المتطابقة', value: match.matchedWordsCount.toString()),
+            ReaderDatabaseRecordField(
+              label: match.hasValidPercentage ? 'التغطية' : 'قيمة التغطية المسجلة',
+              value: match.hasValidPercentage ? '${match.coverage}%' : match.coverage.toString(),
+            ),
+            ReaderDatabaseRecordField(label: 'درجة المطابقة', value: match.score.toString()),
+            if (match.matchedWordsRange.trim().isNotEmpty)
+              ReaderDatabaseRecordField(label: 'نطاق الكلمات المتطابقة', value: match.matchedWordsRange),
+          ],
+          source: 'ayah-matching.db',
+        ),
+      ));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('بيانات الآية من قواعد البحث', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        if (hasMorphology) ...[
-          if (ayahMorphology.lemmas?.isNotEmpty ?? false) _researchTextRow('اللَّمّات', ayahMorphology.lemmas!),
-          if (ayahMorphology.roots?.isNotEmpty ?? false) _researchTextRow('الجذور', ayahMorphology.roots!),
-          if (ayahMorphology.stems?.isNotEmpty ?? false) _researchTextRow('الصيغ الصرفية', ayahMorphology.stems!),
-        ],
-        if (themes.isNotEmpty) ...[
-          const SizedBox(height: 12), const Text('الموضوعات'),
-          for (final theme in themes) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(theme.theme), subtitle: Text(theme.keywords)),
-        ],
-        if (topics.isNotEmpty) ...[
-          const SizedBox(height: 12), const Text('التصنيفات المعرفية'),
-          for (final topic in topics) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(topic.arabicName?.isNotEmpty == true ? topic.arabicName! : topic.name), subtitle: topic.description?.isNotEmpty == true ? Text(topic.description!) : null),
-        ],
-        if (similarAyahs.isNotEmpty) ...[
-          const SizedBox(height: 12), const Text('آيات متشابهة'),
-          for (final match in similarAyahs) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('موضع ${match.matchedVerseKey}'), subtitle: Text(match.hasValidPercentage ? 'عدد الكلمات المتطابقة: ${match.matchedWordsCount} • التغطية: ${match.coverage}%' : 'عدد الكلمات المتطابقة: ${match.matchedWordsCount} • درجة المطابقة: ${match.score}')),
-        ],
+        Text(
+          'بيانات الآية من قواعد البحث',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...tiles,
       ],
     );
   }
 
-  Widget _researchTextRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 100, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
-          Expanded(child: Text(value, textAlign: TextAlign.start)),
-        ]),
+  Widget _researchRecordTile({
+    required String title,
+    required String subtitle,
+    required ReaderDatabaseRecord record,
+  }) => ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.chevron_left_rounded),
+        onTap: () => unawaited(_showResearchRecord(record)),
       );
+
   Future<void> _copyReaderText(
     String value, {
     required String successMessage,
