@@ -8,6 +8,8 @@ class ReaderWordLexicalDetails {
   const ReaderWordLexicalDetails({
     this.meaning,
     this.transliteration,
+    this.lemma,
+    this.stem,
     this.root,
     this.origin,
     this.partOfSpeech,
@@ -17,6 +19,8 @@ class ReaderWordLexicalDetails {
 
   final String? meaning;
   final String? transliteration;
+  final String? lemma;
+  final String? stem;
   final String? root;
   final String? origin;
   final String? partOfSpeech;
@@ -75,8 +79,8 @@ class ReaderWordDetailsSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final details = lexicalDetails;
     final hasLexicalDetails = details != null &&
-        ([details.meaning, details.transliteration, details.root,
-          details.origin, details.partOfSpeech, details.grammar]
+        ([details.meaning, details.transliteration, details.lemma, details.stem,
+          details.root, details.origin, details.partOfSpeech, details.grammar]
             .any((value) => value != null && value.trim().isNotEmpty) ||
         details.segments.isNotEmpty);
 
@@ -230,6 +234,8 @@ class _LexicalCard extends StatelessWidget {
     final theme = Theme.of(context);
     final chips = [
       if (details.root?.trim().isNotEmpty ?? false) ('الجذر', details.root!),
+      if (details.lemma?.trim().isNotEmpty ?? false) ('اللَّمّة', details.lemma!),
+      if (details.stem?.trim().isNotEmpty ?? false) ('الصيغة الصرفية', details.stem!),
       if (details.origin?.trim().isNotEmpty ?? false) ('الأصل', details.origin!),
       if (details.partOfSpeech?.trim().isNotEmpty ?? false)
         ('النوع', details.partOfSpeech!),
