@@ -365,12 +365,24 @@ class _CopyActionButton extends StatelessWidget {
           ),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(label, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(width: 10),
-            const Icon(Icons.content_copy_rounded,
-                size: 20, color: MomkenQuranTheme.forest),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.content_copy_rounded,
+              size: 20,
+              color: MomkenQuranTheme.forest,
+            ),
           ],
         ),
       );
@@ -394,7 +406,9 @@ class _SearchAction extends StatelessWidget {
         children: [
           if (showDivider) const SizedBox(height: 12),
           if (showDivider) const Divider(height: 1),
-          ListTile(
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             minVerticalPadding: 16,
             leading: const Icon(Icons.search_rounded,
@@ -408,6 +422,7 @@ class _SearchAction extends StatelessWidget {
                   color: MomkenQuranTheme.mutedInk,
                 )),
             onTap: onPressed,
+            ),
           ),
         ],
       );
