@@ -145,6 +145,10 @@ class ReaderWordDetailsSheet extends StatelessWidget {
                   _LexicalCard(details: details)
                 else
                   _WordPreviewCard(wordCrop: wordCrop, wordText: wordText),
+                if (researchPreview != null) ...[
+                  const SizedBox(height: 16),
+                  _InfoCard(child: researchPreview!),
+                ],
                 if (selectedLetterDetails != null &&
                     selectedLetterDetails!.trim().isNotEmpty) ...[
                   const SizedBox(height: 12),
