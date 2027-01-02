@@ -79,3 +79,24 @@ For every local file:
 5. Preserve the original binary unchanged. If transformation is allowed, keep derived indexes separate and document the transformation.
 
 Until all gates are satisfied, these files are audit inputs only. Do not add them to Flutter assets, release archives or APK build steps.
+
+
+## Local binary checksums — 2027-01-02
+
+The previously audited files were still present on the authorized Development host. Their local checksums were computed directly from those nine files. The QUL catalogue JSON endpoints returned HTTP 403 from that host during this run, so the comparison is limited to the published resource-page MD5 values above.
+
+| Local file | Local MD5 | Local SHA-256 |
+|---|---|---|
+| `ayah-lemma.db` | `8712d842bbf168e129f19a54a19a0326` | `1e15b55442c773ad2ff7310e5f8f5f73b7afdc3c4dd6b1f9425dfd4f2e5561e7` |
+| `ayah-matching.db` | `259a25a1ab24bde0ae3c8801ca1f1fab` | `e537a43240d29b625bb4e8b6fdd0e79e200af27db06e966f3f2fd5580bb9b3c6` |
+| `ayah-root.db` | `18c50aea3754de15642a2389db1cd4b1` | `2dc5b47e942fc68577b90da102be115dfdd3b7ae79b090879a0ff392ec163e50` |
+| `ayah-stem.db` | `d8484202ed645e2d9866636c963ec909` | `4473d1d061acd9d7e2e1dfa1288af638ad9fa93a5b54d85496cb5466c3542` |
+| `ayah-themes.db` | `67ff1699abdef7618fc52782c1c711d1` | `b3c20c4fab472586904543ed12c87e2ac616ce629ac18a125357408e50927a42` |
+| `ayah-topics.db` | `91cfb291f09fc91f6932b0761cfd793b` | `1190772e8735965a8035b3f886c2f44cab04a204352f16edce59b7a5acf760ad` |
+| `word-lemma.db` | `eb18d11427b90e3bbba3b6b04c898867` | `9a210ac2e724f0009d2b04e8e2f79b66b232689af608c4e1b2c8dceb655d4ccc` |
+| `word-root.db` | `6a1654078c47566c581d273fe51017f8` | `d2091e8bf69426be0cfae5caff70ed08ca4af691a41d70e7782395372a5b01b5` |
+| `word-stem.db` | `b32d62a7d0664be638cd54dd56af9a82` | `90e9fb8ef0d08c5f53220df9c585deb001743797fd46475fb6279d80dd6ccc90` |
+
+None of the eight local MD5 values for resources with a published SQLite MD5 matches the published value shown above. For Similar Ayah, the currently visible published checksum is for JSON and is not comparable to the local SQLite file. This confirms that the local binaries are not byte-identical to the currently advertised SQLite releases for those eight resources; it does not identify their original release or provenance.
+
+**Decision unchanged:** all nine files remain excluded from APK redistribution pending exact provenance and licence clearance. The checksums are fingerprints only; they do not establish copyright ownership or permission.
