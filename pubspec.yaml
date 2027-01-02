@@ -30,4 +30,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/qvp/tajweed/
+    - assets/databases/ayah-lemma.db
+    - assets/databases/ayah-root.db
+    - assets/databases/ayah-stem.db
+    - assets/databases/ayah-matching.db
+    - assets/databases/ayah-themes.db
+    - assets/databases/ayah-topics.db
+    - assets/databases/word-lemma.db
+    - assets/databases/word-root.db
+    - assets/databases/word-stem.db
     - assets/quran-assets/ayah-marker-hafs-kfgqpc-1441-mono.svg
