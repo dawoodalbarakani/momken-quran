@@ -21,8 +21,9 @@ void main() {
           lexicalDetails: const ReaderWordLexicalDetails(
             meaning: 'yourselves',
             transliteration: 'anfusakum',
+            lemma: 'نَفْس',
             root: 'ن ف س',
-            origin: 'نَفْس',
+            stem: 'أَنْفُسَ',
             partOfSpeech: 'اسم',
             grammar: 'جمع مؤنث • منصوب • ضمير',
             segments: [
@@ -42,6 +43,10 @@ void main() {
     expect(find.text('المعنى اللفظي'), findsOneWidget);
     expect(find.text('yourselves'), findsOneWidget);
     expect(find.text('anfusakum'), findsOneWidget);
+    expect(find.text('نَفْس'), findsOneWidget);
+    expect(find.text('الأصل'), findsOneWidget);
+    expect(find.text('الجذر'), findsOneWidget);
+    expect(find.text('الصيغة الصرفية'), findsOneWidget);
     expect(find.text('ن ف س'), findsOneWidget);
     expect(find.text('الإعراب والصرف'), findsOneWidget);
     expect(find.text('تقطيع الكلمة'), findsOneWidget);
