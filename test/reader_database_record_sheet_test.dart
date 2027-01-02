@@ -34,7 +34,7 @@ void main() {
       ),
     ));
 
-    expect(find.text('الأصل'), findsOneWidget);
+    expect(find.byKey(const ValueKey('database-record-title')), findsOneWidget);
     expect(find.text('بيانات صرفية'), findsOneWidget);
     expect(find.text('الصيغة المعجمية كما وردت في قاعدة البيانات.'), findsOneWidget);
     expect(find.text('س م و'), findsOneWidget);
