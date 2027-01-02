@@ -914,6 +914,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (mounted && view != null && view.zoom.mode != mode) view.setZoomMode(mode);
     });
     final page = _page;
+    final isDark = _isPageDark(context);
     final pageAppearance = widget.qvpSettings.pageAppearance;
     final paper = switch (pageAppearance) {
       'dark' => MomkenQuranTheme.darkGreen,
