@@ -66,13 +66,25 @@ class ReaderPreferences {
   static const _warmthKey = 'reader.display.warmth';
   static const _dimKey = 'reader.display.dim';
   static const _qvpSettingsKey = 'reader.qvp.settings';
+  static const _surahHeaderFramesMigrationKey = 'reader.qvp.surahHeaderFramesActivated.v1';
 
   static Future<QvpReaderSettings> loadQvpSettings() async {
     try {
-      final raw = (await SharedPreferences.getInstance()).getString(_qvpSettingsKey);
-      if (raw == null) return const QvpReaderSettings();
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) return QvpReaderSettings.fromMap(decoded);
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_qvpSettingsKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      final settings = decoded is Map<String, dynamic>
+          ? QvpReaderSettings.fromMap(decoded)
+          : const QvpReaderSettings();
+      // Enable the original surah-name ornaments once for existing installs.
+      // After this migration, the user's in-app switch remains authoritative.
+      if (!(preferences.getBool(_surahHeaderFramesMigrationKey) ?? false)) {
+        final activated = settings.copyWith(surahHeaderFrames: true);
+        await preferences.setString(_qvpSettingsKey, jsonEncode(activated.toMap()));
+        await preferences.setBool(_surahHeaderFramesMigrationKey, true);
+        return activated;
+      }
+      return settings;
     } catch (_) {
       // Invalid or unavailable settings fall back to QVP defaults.
     }
