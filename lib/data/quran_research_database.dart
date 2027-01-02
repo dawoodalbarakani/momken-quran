@@ -14,7 +14,7 @@ class QuranResearchDatabase {
   QuranResearchDatabase({
     DatabaseFactory? factory,
     Future<Directory> Function()? directoryProvider,
-  })  : _factory = factory ?? databaseFactory,
+  })  : _factory = factory,
         _directoryProvider = directoryProvider ?? getApplicationSupportDirectory;
 
   static const databaseNames = <String>[
@@ -29,7 +29,7 @@ class QuranResearchDatabase {
     'word-stem.db',
   ];
 
-  final DatabaseFactory _factory;
+  final DatabaseFactory? _factory;
   final Future<Directory> Function() _directoryProvider;
   final Map<String, Future<Database>> _opened = {};
 
@@ -60,7 +60,7 @@ class QuranResearchDatabase {
       await staged.rename(target.path);
     }
 
-    return _factory.openDatabase(
+    return (_factory ?? databaseFactory).openDatabase(
       target.path,
       options: OpenDatabaseOptions(readOnly: true, singleInstance: true),
     );
