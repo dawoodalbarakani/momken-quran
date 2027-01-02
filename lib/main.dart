@@ -12,7 +12,7 @@ import 'package:momken_quran/data/reading_plan_store.dart';
 import 'package:momken_quran/screens/reader_tools.dart';
 import 'package:momken_quran/screens/reader_audio_sheet.dart';
 import 'package:momken_quran/screens/reader_ayah_passage_preview.dart';
-import 'package:momken_quran/screens/reader_copy_actions.dart';
+import 'package:momken_quran/screens/reader_word_details_sheet.dart';
 import 'package:momken_quran/screens/reader_khatma_screen.dart';
 import 'package:momken_quran/theme/momken_quran_theme.dart';
 import 'package:qvp_flutter/qvp_flutter.dart';
@@ -1290,150 +1290,89 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         layer: QvpLayer.selection,
       ),
     );
+
     final wordText = page.wordTextStandard(word.index);
     final wordSvg = page.cropSvg(T.word(word.index));
     final ayahText = page.text('${word.surah}:${word.ayah}');
-    final tajweedLabel = _tajweed != null && tajweedClassIndex != null && tajweedClassIndex >= 0 && tajweedClassIndex < _tajweed!.classes.length
-        ? (_tajweed!.classes[tajweedClassIndex].label['ar'] ?? _tajweed!.classes[tajweedClassIndex].id) : null;
+    final tajweedLabel = _tajweed != null &&
+            tajweedClassIndex != null &&
+            tajweedClassIndex >= 0 &&
+            tajweedClassIndex < _tajweed!.classes.length
+        ? (_tajweed!.classes[tajweedClassIndex].label['ar'] ??
+            _tajweed!.classes[tajweedClassIndex].id)
+        : null;
     if (!context.mounted) return;
-    final surahName = _atlas?.surah(word.surah)?.arabic ?? 'السورة ${word.surah}';
+    final surahName =
+        _atlas?.surah(word.surah)?.arabic ?? 'السورة ${word.surah}';
+
+    final letterDetails = selectedLetter == null
+        ? null
+        : [
+            'الحرف المحدد: ${selectedLetter.text}',
+            if (selectedMarkName != null) 'العلامة: $selectedMarkName',
+            if (tajweedLabel != null) 'حكم التجويد: $tajweedLabel',
+          ].join('  •  ');
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              8,
-              20,
-              24 + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'تفاصيل الكلمة',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '$surahName • الآية ${_arabicNumber(word.ayah)} • الكلمة ${_arabicNumber(word.word)}',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'الكلمة المحددة',
-                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
+      useSafeArea: false,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black38,
+      builder: (sheetContext) => ReaderWordDetailsSheet(
+        wordText: wordText,
+        surahName: surahName,
+        ayahNumber: word.ayah,
+        wordNumber: word.word,
+        wordCrop: wordSvg != null && wordSvg.isNotEmpty
+            ? SvgPicture.string(
+                wordSvg,
+                key: const ValueKey('qvp-word-crop'),
+                fit: BoxFit.contain,
+                semanticsLabel: 'قصاصة الكلمة المحددة من صفحة المصحف',
+              )
+            : null,
+        selectedLetterDetails: letterDetails,
+        onClose: () => Navigator.of(sheetContext).pop(),
+        onCopyWord: () => unawaited(_copyReaderText(
+          wordText,
+          successMessage: 'تم نسخ الكلمة',
+        )),
+        onCopyAyah: () => unawaited(_copyReaderText(
+          ayahText,
+          successMessage: 'تم نسخ الآية',
+        )),
+        onSearchWord: () {
+          Navigator.of(sheetContext).pop();
+          unawaited(_openSearch());
+        },
+        ayahPreview: _engine != null && _atlas != null
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'معاينة الآية بمحرك QVP',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(height: 8),
-                        if (wordSvg != null && wordSvg.isNotEmpty)
-                          SvgPicture.string(
-                            wordSvg,
-                            key: const ValueKey('qvp-word-crop'),
-                            fit: BoxFit.contain,
-                            semanticsLabel: 'قصاصة الكلمة المحددة من صفحة المصحف',
-                          )
-                        else
-                          const SizedBox(
-                            height: 64,
-                            child: Center(child: Text('تعذر إنشاء قصاصة الكلمة حاليًا')),
-                          ),
-                      ],
-                    ),
                   ),
-                ),
-                if (selectedLetter != null) ...[
-                  const SizedBox(height: 12),
-                  Card(key: const ValueKey('qvp-selected-letter-details'), child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text('الحرف المحدد', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 8),
-                      Center(child: Text(selectedLetter.text, key: const ValueKey('qvp-selected-letter-glyph'), style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary))),
-                      if (selectedMarkName != null) ...[const SizedBox(height: 6), Text('العلامة: $selectedMarkName')],
-                      if (tajweedLabel != null) ...[const SizedBox(height: 6), Text('حكم التجويد: $tajweedLabel', key: const ValueKey('qvp-selected-letter-tajweed'))],
-                    ]),
-                  )),
-                ]
-                ,const SizedBox(height: 12),
-                if (_engine != null && _atlas != null)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'معاينة الآية بمحرك QVP',
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                          ReaderAyahPassagePreview(
-                            engine: _engine!,
-                            atlas: _atlas!,
-                            repository: _repository,
-                            currentPage: page,
-                            surah: word.surah,
-                            ayah: word.ayah,
-                            ink: _readerPageInk(context),
-                            ornaments: _ornaments,
-                            dark: _isPageDark(context),
-                            tajweed: _tajweed,
-                            tajweedEnabled: _tajweedEnabled,
-                          ),
-                        ],
-                      ),
-                    ),
+                  const SizedBox(height: 8),
+                  ReaderAyahPassagePreview(
+                    engine: _engine!,
+                    atlas: _atlas!,
+                    repository: _repository,
+                    currentPage: page,
+                    surah: word.surah,
+                    ayah: word.ayah,
+                    ink: _readerPageInk(context),
+                    ornaments: _ornaments,
+                    dark: _isPageDark(context),
+                    tajweed: _tajweed,
+                    tajweedEnabled: _tajweedEnabled,
                   ),
-                const SizedBox(height: 12),
-                Text(
-                  'الآية كاملة',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: 8),
-                ReaderCopyActions(
-                  onCopyWord: () => unawaited(_copyReaderText(
-                    wordText,
-                    successMessage: 'تم نسخ الكلمة',
-                  )),
-                  onCopyAyah: () => unawaited(_copyReaderText(
-                    ayahText,
-                    successMessage: 'تم نسخ الآية',
-                  )),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () => _showMessage(
-                    'سيُربط التفسير بمصدر مستقل موثوق في مرحلة التفسير',
-                  ),
-                  icon: const Icon(Icons.menu_book_outlined),
-                  label: const Text('التفسير غير متاح بعد'),
-                ),
-              ],
-            ),
-          ),
-        ),
+                ],
+              )
+            : null,
       ),
     );
   }
