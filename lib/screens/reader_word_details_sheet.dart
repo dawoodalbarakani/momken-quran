@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:momken_quran/theme/momken_quran_theme.dart';
+import 'package:momken_quran/screens/reader_database_record_sheet.dart';
 
 /// Optional linguistic metadata. Values must come from a verified morphology
 /// source; the reader never derives roots or grammatical labels from QVP text.
@@ -51,6 +52,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
     this.ayahPreview,
     this.researchPreview,
     this.onSearchRoot,
+    this.onShowDatabaseRecord,
   });
 
   final String wordText;
@@ -67,6 +69,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
   final Widget? ayahPreview;
   final Widget? researchPreview;
   final VoidCallback? onSearchRoot;
+  final ValueChanged<ReaderDatabaseRecord>? onShowDatabaseRecord;
 
   static String _arabicNumber(int value) {
     const digits = '٠١٢٣٤٥٦٧٨٩';
@@ -90,7 +93,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          color: MomkenQuranTheme.parchment,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SafeArea(
@@ -142,7 +145,7 @@ class ReaderWordDetailsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 if (hasLexicalDetails)
-                  _LexicalCard(details: details)
+                  _LexicalCard(details: details, onShowDatabaseRecord: onShowDatabaseRecord)
                 else
                   _WordPreviewCard(wordCrop: wordCrop, wordText: wordText),
                 if (researchPreview != null) ...[
@@ -232,17 +235,18 @@ class _WordPreviewCard extends StatelessWidget {
 }
 
 class _LexicalCard extends StatelessWidget {
-  const _LexicalCard({required this.details});
+  const _LexicalCard({required this.details, this.onShowDatabaseRecord});
   final ReaderWordLexicalDetails details;
+  final ValueChanged<ReaderDatabaseRecord>? onShowDatabaseRecord;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final chips = [
-      if (details.root?.trim().isNotEmpty ?? false) ('الجذر', details.root!),
-      if (details.lemma?.trim().isNotEmpty ?? false) ('اللَّمّة', details.lemma!),
-      if (details.stem?.trim().isNotEmpty ?? false) ('الصيغة الصرفية', details.stem!),
-      if (details.origin?.trim().isNotEmpty ?? false) ('الأصل', details.origin!),
+      if (details.lemma?.trim().isNotEmpty ?? false) ('الأصل', details.lemma!, 'word-lemma.db'),
+      if (details.root?.trim().isNotEmpty ?? false) ('الجذر', details.root!, 'word-root.db'),
+      if (details.stem?.trim().isNotEmpty ?? false) ('الصيغة الصرفية', details.stem!, 'word-stem.db'),
+      if (details.origin?.trim().isNotEmpty ?? false) ('المصدر', details.origin!, 'بيانات إضافية'),
       if (details.partOfSpeech?.trim().isNotEmpty ?? false)
         ('النوع', details.partOfSpeech!),
     ];
@@ -272,32 +276,57 @@ class _LexicalCard extends StatelessWidget {
           ],
           if (chips.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Row(children: [
-              for (var i = 0; i < chips.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: MomkenQuranTheme.parchmentLow,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final chip in chips)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 104, maxWidth: 170),
+                    child: Material(
+                      color: theme.colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: onShowDatabaseRecord == null
+                            ? null
+                            : () => onShowDatabaseRecord!(ReaderDatabaseRecord(
+                                  category: 'بيانات صرفية',
+                                  title: chip.$1,
+                                  subtitle: 'تفاصيل الكلمة المحددة',
+                                  fields: [
+                                    ReaderDatabaseRecordField(label: chip.$1, value: chip.$2),
+                                  ],
+                                  source: chip.$3,
+                                )),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(chip.$1, textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                )),
+                              const SizedBox(height: 5),
+                              Text(chip.$2, textAlign: TextAlign.center,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: theme.colorScheme.onSurface,
+                                )),
+                              if (onShowDatabaseRecord != null) ...[
+                                const SizedBox(height: 3),
+                                Icon(Icons.open_in_new_rounded, size: 14,
+                                  color: theme.colorScheme.primary),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    child: Column(children: [
-                      Text(chips[i].$1,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: MomkenQuranTheme.mutedInk,
-                          )),
-                      const SizedBox(height: 4),
-                      Text(chips[i].$2, textAlign: TextAlign.center,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          )),
-                    ]),
                   ),
-                ),
               ],
-            ]),
+            ),
           ],
           if (details.grammar?.trim().isNotEmpty ?? false) ...[
             const SizedBox(height: 20),
@@ -349,7 +378,7 @@ class _InfoCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(24),
         ),
         child: child,
@@ -370,7 +399,7 @@ class _CopyActionButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(64),
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
           foregroundColor: MomkenQuranTheme.ink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
