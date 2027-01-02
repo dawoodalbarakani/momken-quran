@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momken_quran/screens/reader_word_details_sheet.dart';
+import 'package:momken_quran/screens/reader_database_record_sheet.dart';
 import 'package:momken_quran/theme/momken_quran_theme.dart';
 
 void main() {
