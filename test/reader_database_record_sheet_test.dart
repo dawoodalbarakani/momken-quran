@@ -53,7 +53,7 @@ void main() {
             fields: const [
               ReaderDatabaseRecordField(label: 'النطاق', value: '2:1–2:5'),
             ],
-            description: 'وصف طويل ' * 80,
+            description: List.filled(80, 'وصف طويل').join(' '),
           ),
         ),
       ),
