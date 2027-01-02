@@ -1295,6 +1295,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
 
     final wordText = page.wordTextStandard(word.index);
+    final wordSvg = page.cropSvg(T.word(word.index));
+    final ayahText = page.text('${word.surah}:${word.ayah}');
     ResearchWordDetails? wordResearch;
     ResearchAyahMorphology? ayahMorphology;
     List<SimilarAyahMatch> similarAyahs = const [];
@@ -1325,8 +1327,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     } catch (error) {
       debugPrint('Ayah topic lookup unavailable: $error');
     }
-    final wordSvg = page.cropSvg(T.word(word.index));
-    final ayahText = page.text('${word.surah}:${word.ayah}');
+    if (!mounted || !identical(_page, page)) return;
     final tajweedLabel = _tajweed != null &&
             tajweedClassIndex != null &&
             tajweedClassIndex >= 0 &&
