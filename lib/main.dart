@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momken_quran/data/qvp_data_repository.dart';
 import 'package:momken_quran/data/quran_text_provider.dart';
+import 'package:momken_quran/data/quran_research_database.dart';
 import 'package:momken_quran/data/reader_preferences.dart';
 import 'package:momken_quran/data/reader_library_store.dart';
 import 'package:momken_quran/data/reading_plan_store.dart';
@@ -162,6 +163,7 @@ String _arabicNumber(int value) {
 }
 
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
+  late final _researchDatabase = QuranResearchDatabase();
   late final _repository = QvpDataRepository(
     onDownloadProgress: (received, total) {
       if (!mounted || total <= 0) return;
@@ -920,6 +922,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     _longPressTimer?.cancel();
     _view.dispose();
     _repository.dispose();
+    unawaited(_researchDatabase.close());
     super.dispose();
   }
 
@@ -1292,6 +1295,36 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
 
     final wordText = page.wordTextStandard(word.index);
+    ResearchWordDetails? wordResearch;
+    ResearchAyahMorphology? ayahMorphology;
+    List<SimilarAyahMatch> similarAyahs = const [];
+    List<AyahThemeRecord> ayahThemes = const [];
+    List<QuranTopicRecord> ayahTopics = const [];
+    try {
+      wordResearch = await _researchDatabase.lookupWord(word.surah, word.ayah, word.word);
+    } catch (error) {
+      debugPrint('Word morphology lookup unavailable: $error');
+    }
+    try {
+      ayahMorphology = await _researchDatabase.lookupAyahMorphology(word.surah, word.ayah);
+    } catch (error) {
+      debugPrint('Ayah morphology lookup unavailable: $error');
+    }
+    try {
+      similarAyahs = await _researchDatabase.findSimilarAyahs(word.surah, word.ayah);
+    } catch (error) {
+      debugPrint('Similar ayah lookup unavailable: $error');
+    }
+    try {
+      ayahThemes = await _researchDatabase.findThemesForAyah(word.surah, word.ayah);
+    } catch (error) {
+      debugPrint('Ayah theme lookup unavailable: $error');
+    }
+    try {
+      ayahTopics = await _researchDatabase.findTopicsForAyah(word.surah, word.ayah);
+    } catch (error) {
+      debugPrint('Ayah topic lookup unavailable: $error');
+    }
     final wordSvg = page.cropSvg(T.word(word.index));
     final ayahText = page.text('${word.surah}:${word.ayah}');
     final tajweedLabel = _tajweed != null &&
@@ -1333,6 +1366,19 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               )
             : null,
         selectedLetterDetails: letterDetails,
+        lexicalDetails: wordResearch == null
+            ? null
+            : ReaderWordLexicalDetails(
+                lemma: wordResearch.lemma,
+                root: wordResearch.root,
+                stem: wordResearch.stem,
+              ),
+        researchPreview: _buildResearchPreview(
+          ayahMorphology: ayahMorphology,
+          similarAyahs: similarAyahs,
+          themes: ayahThemes,
+          topics: ayahTopics,
+        ),
         onClose: () => Navigator.of(sheetContext).pop(),
         onCopyWord: () => unawaited(_copyReaderText(
           wordText,
@@ -1377,6 +1423,49 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  Widget? _buildResearchPreview({
+    required ResearchAyahMorphology? ayahMorphology,
+    required List<SimilarAyahMatch> similarAyahs,
+    required List<AyahThemeRecord> themes,
+    required List<QuranTopicRecord> topics,
+  }) {
+    final hasMorphology = ayahMorphology != null &&
+        [ayahMorphology.lemmas, ayahMorphology.roots, ayahMorphology.stems]
+            .any((value) => value != null && value.trim().isNotEmpty);
+    if (!hasMorphology && similarAyahs.isEmpty && themes.isEmpty && topics.isEmpty) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('بيانات الآية من قواعد البحث', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        if (hasMorphology) ...[
+          if (ayahMorphology.lemmas?.isNotEmpty ?? false) _researchTextRow('اللَّمّات', ayahMorphology.lemmas!),
+          if (ayahMorphology.roots?.isNotEmpty ?? false) _researchTextRow('الجذور', ayahMorphology.roots!),
+          if (ayahMorphology.stems?.isNotEmpty ?? false) _researchTextRow('الصيغ الصرفية', ayahMorphology.stems!),
+        ],
+        if (themes.isNotEmpty) ...[
+          const SizedBox(height: 12), const Text('الموضوعات'),
+          for (final theme in themes) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(theme.theme), subtitle: Text(theme.keywords)),
+        ],
+        if (topics.isNotEmpty) ...[
+          const SizedBox(height: 12), const Text('التصنيفات المعرفية'),
+          for (final topic in topics) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(topic.arabicName?.isNotEmpty == true ? topic.arabicName! : topic.name), subtitle: topic.description?.isNotEmpty == true ? Text(topic.description!) : null),
+        ],
+        if (similarAyahs.isNotEmpty) ...[
+          const SizedBox(height: 12), const Text('آيات متشابهة'),
+          for (final match in similarAyahs) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('موضع ${match.matchedVerseKey}'), subtitle: Text(match.hasValidPercentage ? 'عدد الكلمات المتطابقة: ${match.matchedWordsCount} • التغطية: ${match.coverage}%' : 'عدد الكلمات المتطابقة: ${match.matchedWordsCount} • درجة المطابقة: ${match.score}')),
+        ],
+      ],
+    );
+  }
+
+  Widget _researchTextRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 100, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+          Expanded(child: Text(value, textAlign: TextAlign.start)),
+        ]),
+      );
   Future<void> _copyReaderText(
     String value, {
     required String successMessage,
